@@ -2,7 +2,13 @@
 # Build stage
 FROM node:22-alpine AS builder
 
-RUN apk add --no-cache tzdata
+# Alpine: Arvan Cloud mirror — https://www.arvancloud.ir/fa/dev/linux-repository
+RUN ALPINE_VER="$(cut -d. -f1,2 /etc/alpine-release)" \
+    && printf '%s\n' \
+      "http://mirror.arvancloud.ir/alpine/v${ALPINE_VER}/main" \
+      "http://mirror.arvancloud.ir/alpine/v${ALPINE_VER}/community" \
+      > /etc/apk/repositories \
+    && apk add --no-cache tzdata
 
 ENV TZ=Asia/Tehran
 
@@ -30,7 +36,12 @@ RUN npm run build
 # Runtime stage
 FROM node:22-alpine AS runner
 
-RUN apk add --no-cache tzdata
+RUN ALPINE_VER="$(cut -d. -f1,2 /etc/alpine-release)" \
+    && printf '%s\n' \
+      "http://mirror.arvancloud.ir/alpine/v${ALPINE_VER}/main" \
+      "http://mirror.arvancloud.ir/alpine/v${ALPINE_VER}/community" \
+      > /etc/apk/repositories \
+    && apk add --no-cache tzdata
 
 ENV TZ=Asia/Tehran
 ENV NODE_ENV=production
