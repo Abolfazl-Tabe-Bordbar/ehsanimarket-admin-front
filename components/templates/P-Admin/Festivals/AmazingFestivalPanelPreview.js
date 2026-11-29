@@ -60,8 +60,12 @@ function AmazingFestivalPanelPreview({ name, endsAt, color1, color2, imageUrl })
           )}
           <p className="text-[11px] font-bold leading-snug line-clamp-2">{name || "شگفت‌انگیز"}</p>
           <StripCountdownPreview endsAt={endsAt} />
-          <span className="w-full rounded-full bg-white py-1 text-[10px] font-bold" style={{ color: from }}>
+          <span
+            className="flex w-full items-center justify-center gap-0.5 rounded-full bg-white py-1 text-[10px] font-bold"
+            style={{ color: from }}
+          >
             مشاهده همه
+            <span aria-hidden className="text-sm leading-none">‹</span>
           </span>
         </aside>
         <div className="flex flex-1 items-center gap-2 p-2">
