@@ -2,10 +2,7 @@
 # Build stage
 FROM node:22-alpine AS builder
 
-# Alpine mirror
-RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories \
-    && apk update \
-    && apk add --no-cache tzdata
+RUN apk add --no-cache tzdata
 
 ENV TZ=Asia/Tehran
 
@@ -33,9 +30,7 @@ RUN npm run build
 # Runtime stage
 FROM node:22-alpine AS runner
 
-RUN sed -i 's/dl-cdn.alpinelinux.org/mirrors.ustc.edu.cn/g' /etc/apk/repositories \
-    && apk update \
-    && apk add --no-cache tzdata
+RUN apk add --no-cache tzdata
 
 ENV TZ=Asia/Tehran
 ENV NODE_ENV=production
