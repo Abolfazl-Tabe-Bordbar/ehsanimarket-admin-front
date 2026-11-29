@@ -302,6 +302,9 @@ function ProductBox(props) {
             </div>
             {kcoPreview ? (
               <p className="text-xs text-gray-600 leading-6">
+                {kcoPreview.warehouseWarning ? (
+                  <span className="mb-1 block text-amber-800">{kcoPreview.warehouseWarning}</span>
+                ) : null}
                 <span className="font-semibold text-gray-800">
                   {kcoPreview.goodsName || props.name}
                 </span>
