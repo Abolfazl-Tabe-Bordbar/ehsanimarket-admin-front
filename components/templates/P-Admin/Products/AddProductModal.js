@@ -293,7 +293,7 @@ function AddProductModal({ setIsAddProductModalShow }) {
                   مرحله ۱ از ۲
                 </p>
                 <h2 className="text-base font-bold text-gray-800 mb-1">
-                  کد محصول
+                  کد محصول (GoodsId کارآمد)
                 </h2>
                 <p className="text-gray-500 text-xs leading-6 mb-4">
                   کد را وارد کنید تا تکراری نبودن بررسی شود.
@@ -305,7 +305,7 @@ function AddProductModal({ setIsAddProductModalShow }) {
                   htmlFor="product_code_step"
                   className="block text-xs font-bold text-gray-700"
                 >
-                  کد محصول
+                  کد محصول (GoodsId کارآمد)
                 </label>
                 <input
                   id="product_code_step"

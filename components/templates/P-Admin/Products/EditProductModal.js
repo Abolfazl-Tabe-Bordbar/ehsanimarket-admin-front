@@ -264,7 +264,7 @@ function EditProductModal({
               </div>
               <div className="space-y-2 col-span-2 md:col-span-1">
                 <label htmlFor="product_code" className="block text-sm font-bold">
-                  کد محصول
+                  کد محصول (GoodsId کارآمد)
                 </label>
                 <input
                   id="product_code"

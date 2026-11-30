@@ -24,7 +24,7 @@ function KcoStockTestModal({ onClose }) {
   const runTest = async () => {
     const trimmed = code.trim();
     if (!trimmed) {
-      setError("کد کالا را وارد کنید");
+      setError("شناسه GoodsId را وارد کنید");
       setResult(null);
       return;
     }
@@ -67,13 +67,13 @@ function KcoStockTestModal({ onClose }) {
 
         <div className="p-5 space-y-4">
           <div>
-            <label className="text-sm text-gray-600 mb-1.5 block">کد کالا</label>
+            <label className="text-sm text-gray-600 mb-1.5 block">شناسه کالا (GoodsId)</label>
             <input
               type="text"
               className="admin-input dir-ltr"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="مثلاً 13454"
+              placeholder="مثلاً ۱۲۳۴۵"
               onKeyDown={(e) => e.key === "Enter" && runTest()}
               autoFocus
             />

@@ -93,7 +93,7 @@ function ProductBox(props) {
     if (!String(props.product_code || "").trim()) {
       TopRightToast.fire({
         icon: "warning",
-        title: "برای این محصول کد کالا ثبت نشده است",
+        title: "برای این محصول شناسه GoodsId کارآمد ثبت نشده است",
       });
       return;
     }
