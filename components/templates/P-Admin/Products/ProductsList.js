@@ -183,9 +183,7 @@ function ProductsList({
                 {...product}
                 brands={brands}
                 getProductsHandler={fetchProducts}
-                kcoWarehouseUnsynced={
-                  kcoUnsyncedIds instanceof Set ? kcoUnsyncedIds.has(product.id) : false
-                }
+                kcoWarehouseUnsynced={kcoUnsyncedIds?.has?.(product.id) ?? false}
                 onKcoWarehouseSync={onKcoWarehouseSync}
               />
             ))}

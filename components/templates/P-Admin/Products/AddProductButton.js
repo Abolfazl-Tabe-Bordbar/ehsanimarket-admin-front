@@ -2,14 +2,8 @@
 import React, { useState } from "react";
 import AddProductModal from "./AddProductModal";
 import ExelOutputModal from "./ExelOutputModal";
-import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
 
-function AddProductButton({
-  excelImportOpen = false,
-  onToggleExcelImport,
-  onWarehouseAudit,
-  warehouseAuditBusy = false,
-}) {
+function AddProductButton({ excelImportOpen = false, onToggleExcelImport }) {
   const [isAddProductModalShow, setIsAddProductModalShow] = useState(false);
   const [isExelOutputModalShow, setIsExelOutputModalShow] = useState(false);
 
@@ -22,17 +16,6 @@ function AddProductButton({
         <ExelOutputModal setIsExelOutputModalShow={setIsExelOutputModalShow} />
       )}
       <div className="flex flex-wrap gap-2">
-        {onWarehouseAudit ? (
-          <button
-            type="button"
-            className="admin-btn-secondary inline-flex items-center gap-1.5"
-            onClick={onWarehouseAudit}
-            disabled={warehouseAuditBusy}
-          >
-            <WarehouseOutlinedIcon sx={{ fontSize: 18 }} />
-            {warehouseAuditBusy ? "در حال بررسی…" : "بررسی کالاها در انبار"}
-          </button>
-        ) : null}
         <button
           className="admin-btn-primary"
           onClick={() => setIsAddProductModalShow(true)}
