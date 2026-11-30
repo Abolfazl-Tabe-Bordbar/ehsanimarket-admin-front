@@ -4,9 +4,37 @@ import React, { Suspense, useState } from "react";
 import ProductsList from "@/components/templates/P-Admin/Products/ProductsList";
 import AddProductButton from "@/components/templates/P-Admin/Products/AddProductButton";
 import AdminPageShell from "@/components/admin/ui/AdminPageShell";
+import Loader from "@/components/modules/Loader";
+import { TopRightToast } from "@/components/modules/Toast";
+import { auditKcoWarehouse } from "@/funcs/kco";
 
 function ProductsPageClient({ data, asnaf = [], brands = [] }) {
   const [excelImportOpen, setExcelImportOpen] = useState(false);
+  const [warehouseAuditBusy, setWarehouseAuditBusy] = useState(false);
+  const [kcoUnsyncedIds, setKcoUnsyncedIds] = useState(null);
+
+  const runWarehouseAudit = async () => {
+    if (warehouseAuditBusy) return;
+    setWarehouseAuditBusy(true);
+    const res = await auditKcoWarehouse();
+    setWarehouseAuditBusy(false);
+    if (!res?.status) {
+      TopRightToast.fire({
+        icon: "error",
+        title: res?.message || "بررسی انبار ناموفق بود",
+      });
+      return;
+    }
+    const unsynced = new Set();
+    for (const row of res.body?.items || []) {
+      if (!row?.synced) unsynced.add(row.id);
+    }
+    setKcoUnsyncedIds(unsynced);
+    TopRightToast.fire({
+      icon: unsynced.size ? "warning" : "success",
+      title: res.message || "بررسی انبار انجام شد",
+    });
+  };
 
   return (
     <AdminPageShell
@@ -16,9 +44,12 @@ function ProductsPageClient({ data, asnaf = [], brands = [] }) {
         <AddProductButton
           excelImportOpen={excelImportOpen}
           onToggleExcelImport={() => setExcelImportOpen((open) => !open)}
+          onWarehouseAudit={runWarehouseAudit}
+          warehouseAuditBusy={warehouseAuditBusy}
         />
       }
     >
+      {warehouseAuditBusy ? <Loader /> : null}
       <Suspense
         fallback={
           <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
@@ -32,6 +63,7 @@ function ProductsPageClient({ data, asnaf = [], brands = [] }) {
           brands={brands}
           excelImportOpen={excelImportOpen}
           onCloseExcelImport={() => setExcelImportOpen(false)}
+          kcoUnsyncedIds={kcoUnsyncedIds}
         />
       </Suspense>
     </AdminPageShell>

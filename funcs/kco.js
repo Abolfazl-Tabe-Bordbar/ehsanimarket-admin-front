@@ -1,5 +1,6 @@
 import { baseUrl } from "@/data/variables";
 import { TopRightToast } from "@/components/modules/Toast";
+import getCookie from "./cookies/getCookie";
 
 async function request(path, options = {}, { toast = false } = {}) {
   try {
@@ -34,3 +35,16 @@ export const saveKcoStockSyncSettings = (payload) =>
     { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) },
     { toast: true }
   );
+
+/** هر محصول با کارآمد چک می‌شود؛ بدون product_ids همه محصولات فعال */
+export const auditKcoWarehouse = (productIds) =>
+  request("/kco/warehouse-audit", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      cookies: getCookie("ramian-pakhsh-admin"),
+    },
+    body: JSON.stringify(
+      Array.isArray(productIds) && productIds.length ? { product_ids: productIds } : {}
+    ),
+  });

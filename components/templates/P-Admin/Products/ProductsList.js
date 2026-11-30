@@ -24,6 +24,7 @@ function ProductsList({
   brands = [],
   excelImportOpen = false,
   onCloseExcelImport,
+  kcoUnsyncedIds = null,
 }) {
   const [shownData, setShownData] = useState(data);
 
@@ -181,6 +182,10 @@ function ProductsList({
                 {...product}
                 brands={brands}
                 getProductsHandler={fetchProducts}
+                kcoWarehouseUnsynced={
+                  kcoUnsyncedIds instanceof Set ? kcoUnsyncedIds.has(product.id) : false
+                }
+                kcoWarehouseAuditDone={kcoUnsyncedIds instanceof Set}
               />
             ))}
           </div>

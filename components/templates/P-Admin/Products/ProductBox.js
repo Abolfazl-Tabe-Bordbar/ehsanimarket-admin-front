@@ -163,6 +163,9 @@ function ProductBox(props) {
           className: "border-emerald-200 bg-emerald-50 text-emerald-700",
         };
 
+  const warehouseUnsynced = Boolean(props.kcoWarehouseUnsynced);
+  const showUnsyncedTag = props.kcoWarehouseAuditDone && warehouseUnsynced;
+
   return (
     <div className="space-y-3">
       {(isLoading || kcoInquiryBusy || kcoApplyBusy) && <Loader />}
@@ -181,7 +184,13 @@ function ProductBox(props) {
         />
       )}
 
-      <div className="admin-card overflow-hidden !p-0">
+      <div
+        className={`admin-card overflow-hidden !p-0 ${
+          showUnsyncedTag
+            ? "ring-2 ring-red-400/70 border-red-300 bg-red-50/50"
+            : ""
+        }`}
+      >
         <div className="p-4 md:p-5 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3 min-w-0">
@@ -203,6 +212,11 @@ function ProductBox(props) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2 self-start">
+              {showUnsyncedTag ? (
+                <span className="inline-flex items-center rounded-full border border-red-300 bg-red-100 px-3 py-1 text-xs font-bold text-red-800">
+                  همگام‌سازی نشده
+                </span>
+              ) : null}
               <span
                 className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium ${stockBadge.className}`}
               >
