@@ -24,8 +24,10 @@ import {
   applyProductKcoStock,
   inquiryProductKcoStock,
 } from "@/funcs/productKcoStock";
+import { auditKcoWarehouse } from "@/funcs/kco";
 import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
+import SyncProblemOutlinedIcon from "@mui/icons-material/SyncProblemOutlined";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, children = null }) {
   return (
@@ -56,6 +58,8 @@ function ProductBox(props) {
   const [kcoPreview, setKcoPreview] = useState(null);
   const [kcoInquiryBusy, setKcoInquiryBusy] = useState(false);
   const [kcoApplyBusy, setKcoApplyBusy] = useState(false);
+  const [kcoSyncCheckBusy, setKcoSyncCheckBusy] = useState(false);
+  const [localWarehouseUnsynced, setLocalWarehouseUnsynced] = useState(null);
 
   useEffect(() => {
     setStockCount(Number(props.count || 0));
@@ -111,6 +115,30 @@ function ProductBox(props) {
     setKcoPreview(res.body);
   };
 
+  const kcoWarehouseSyncHandler = async () => {
+    if (kcoSyncCheckBusy || kcoInquiryBusy || kcoApplyBusy) return;
+    setKcoSyncCheckBusy(true);
+    const res = await auditKcoWarehouse([props.id]);
+    setKcoSyncCheckBusy(false);
+    const row = res?.body?.items?.[0];
+    const synced = Boolean(row?.synced);
+    if (!res?.status) {
+      setLocalWarehouseUnsynced(true);
+      props.onKcoWarehouseSync?.(props.id, false);
+      TopRightToast.fire({
+        icon: "error",
+        title: res?.message || "بررسی همگام‌سازی ناموفق بود",
+      });
+      return;
+    }
+    setLocalWarehouseUnsynced(!synced);
+    props.onKcoWarehouseSync?.(props.id, synced);
+    TopRightToast.fire({
+      icon: synced ? "success" : "warning",
+      title: synced ? "این کالا در کارآمد همگام است" : row?.message || "همگام‌سازی نشده",
+    });
+  };
+
   const kcoApplyHandler = async () => {
     if (kcoApplyBusy || kcoInquiryBusy) return;
     setKcoApplyBusy(true);
@@ -163,12 +191,13 @@ function ProductBox(props) {
           className: "border-emerald-200 bg-emerald-50 text-emerald-700",
         };
 
-  const warehouseUnsynced = Boolean(props.kcoWarehouseUnsynced);
-  const showUnsyncedTag = props.kcoWarehouseAuditDone && warehouseUnsynced;
+  const warehouseUnsynced =
+    Boolean(props.kcoWarehouseUnsynced) || localWarehouseUnsynced === true;
+  const showUnsyncedTag = warehouseUnsynced;
 
   return (
     <div className="space-y-3">
-      {(isLoading || kcoInquiryBusy || kcoApplyBusy) && <Loader />}
+      {(isLoading || kcoInquiryBusy || kcoApplyBusy || kcoSyncCheckBusy) && <Loader />}
       {isEditProductModalShow && (
         <EditProductModal
           setIsEditProductModalShow={setIsEditProductModalShow}
@@ -297,8 +326,17 @@ function ProductBox(props) {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                onClick={kcoWarehouseSyncHandler}
+                disabled={kcoSyncCheckBusy || kcoInquiryBusy || kcoApplyBusy}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-bold text-red-800 hover:bg-red-50 disabled:opacity-50 transition-colors"
+              >
+                <SyncProblemOutlinedIcon sx={{ fontSize: 16 }} />
+                بررسی همگام‌سازی انبار
+              </button>
+              <button
+                type="button"
                 onClick={kcoInquiryHandler}
-                disabled={kcoInquiryBusy || kcoApplyBusy}
+                disabled={kcoInquiryBusy || kcoApplyBusy || kcoSyncCheckBusy}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-brand-navy/20 bg-white px-3 py-1.5 text-xs font-bold text-brand-navy hover:bg-brand-navy/5 disabled:opacity-50 transition-colors"
               >
                 <WarehouseOutlinedIcon sx={{ fontSize: 16 }} />
@@ -307,7 +345,7 @@ function ProductBox(props) {
               <button
                 type="button"
                 onClick={kcoApplyHandler}
-                disabled={kcoApplyBusy || kcoInquiryBusy}
+                disabled={kcoApplyBusy || kcoInquiryBusy || kcoSyncCheckBusy}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50 transition-colors"
               >
                 <CheckCircleOutlineIcon sx={{ fontSize: 16 }} />

@@ -13,6 +13,15 @@ function ProductsPageClient({ data, asnaf = [], brands = [] }) {
   const [warehouseAuditBusy, setWarehouseAuditBusy] = useState(false);
   const [kcoUnsyncedIds, setKcoUnsyncedIds] = useState(null);
 
+  const handleProductWarehouseSync = (productId, synced) => {
+    setKcoUnsyncedIds((prev) => {
+      const next = new Set(prev instanceof Set ? prev : []);
+      if (!synced) next.add(productId);
+      else next.delete(productId);
+      return next;
+    });
+  };
+
   const runWarehouseAudit = async () => {
     if (warehouseAuditBusy) return;
     setWarehouseAuditBusy(true);
@@ -64,6 +73,7 @@ function ProductsPageClient({ data, asnaf = [], brands = [] }) {
           excelImportOpen={excelImportOpen}
           onCloseExcelImport={() => setExcelImportOpen(false)}
           kcoUnsyncedIds={kcoUnsyncedIds}
+          onKcoWarehouseSync={handleProductWarehouseSync}
         />
       </Suspense>
     </AdminPageShell>
