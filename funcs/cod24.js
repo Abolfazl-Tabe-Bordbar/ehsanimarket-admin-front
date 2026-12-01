@@ -29,6 +29,8 @@ async function request(path, options = {}, { toast = false } = {}) {
 
 export const getCod24Status = () => request("/cod24/status");
 
+export const getCod24Carriers = () => request("/cod24/carriers");
+
 export const searchCod24Cities = (q) =>
   request(`/cod24/cities?q=${encodeURIComponent(q)}`);
 

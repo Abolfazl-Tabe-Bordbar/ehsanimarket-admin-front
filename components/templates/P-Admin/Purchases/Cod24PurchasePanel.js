@@ -5,22 +5,21 @@ import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined
 import Swal from "sweetalert2";
 import {
   getCod24Status,
+  getCod24Carriers,
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
 } from "@/funcs/cod24";
 
-const CARRIER_OPTIONS = [
-  { value: 1, label: "حامل ۱" },
-  { value: 2, label: "حامل ۲" },
-  { value: 3, label: "حامل ۳" },
-  { value: 4, label: "حامل ۴" },
-  { value: 5, label: "حامل ۵" },
-  { value: 6, label: "حامل ۶" },
-  { value: 7, label: "حامل ۷" },
-  { value: 8, label: "حامل ۸" },
-  { value: 9, label: "حامل ۹" },
-  { value: 10, label: "حامل ۱۰" },
+const FALLBACK_CARRIERS = [
+  { value: 1, label: "پست جمهوری اسلامی" },
+  { value: 2, label: "تیپاکس" },
+  { value: 3, label: "چاپار" },
+  { value: 4, label: "باکسیت" },
+  { value: 5, label: "اسنپ‌باکس" },
+  { value: 6, label: "الوپیک" },
+  { value: 7, label: "دکاپست" },
+  { value: 8, label: "دیجی‌اکسپرس" },
 ];
 
 export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess }) {
@@ -33,12 +32,32 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [cityQuery, setCityQuery] = useState("");
   const [cityHits, setCityHits] = useState([]);
   const [cityCode, setCityCode] = useState("");
+  const [carrierOptions, setCarrierOptions] = useState(FALLBACK_CARRIERS);
 
   const rejectedTab = tabStatus === "not-send";
 
+  const carrierLabel = (value) => {
+    const v = parseInt(value, 10);
+    const hit = carrierOptions.find((o) => o.value === v);
+    return hit?.label || `حامل ${value}`;
+  };
+
   useEffect(() => {
-    getCod24Status().then((res) => setConfigured(Boolean(res?.body?.configured)));
-  }, []);
+    getCod24Status().then((res) => {
+      setConfigured(Boolean(res?.body?.configured));
+      if (Array.isArray(res?.body?.carriers) && res.body.carriers.length) {
+        setCarrierOptions(res.body.carriers);
+      }
+    });
+    getCod24Carriers().then((res) => {
+      if (res?.status && Array.isArray(res.data) && res.data.length) {
+        setCarrierOptions(res.data);
+        if (!purchaseInfo?.cod24_carrier_type) {
+          setCarrierType(String(res.data[0].value));
+        }
+      }
+    });
+  }, [purchaseInfo?.cod24_carrier_type]);
 
   useEffect(() => {
     if (!cityQuery || cityQuery.length < 2) {
@@ -119,8 +138,13 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           <span className="text-[10px] text-amber-700 mr-auto">غیرفعال (env)</span>
         ) : null}
         {serial ? (
-          <span className="text-[10px] font-mono text-violet-800 mr-auto" dir="ltr">
+          <span className="text-[10px] text-violet-800 mr-auto text-left" dir="ltr">
             serial: {serial}
+            {purchaseInfo?.cod24_carrier_type ? (
+              <span className="block font-sans text-[10px] text-gray-600" dir="rtl">
+                حامل: {carrierLabel(purchaseInfo.cod24_carrier_type)}
+              </span>
+            ) : null}
           </span>
         ) : null}
       </div>
@@ -170,13 +194,13 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
             </ul>
           ) : null}
           <label className="block text-[11px] text-gray-600">
-            حامل (بعد از ثبت)
+            شرکت حمل‌ونقل
             <select
               className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
               value={carrierType}
               onChange={(e) => setCarrierType(e.target.value)}
             >
-              {CARRIER_OPTIONS.map((o) => (
+              {carrierOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
@@ -201,7 +225,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
               value={carrierType}
               onChange={(e) => setCarrierType(e.target.value)}
             >
-              {CARRIER_OPTIONS.map((o) => (
+              {carrierOptions.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
                 </option>
