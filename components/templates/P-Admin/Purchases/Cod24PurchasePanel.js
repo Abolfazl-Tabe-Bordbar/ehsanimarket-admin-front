@@ -37,6 +37,10 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [cityResolveNote, setCityResolveNote] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
+  const user = purchaseInfo?.user;
+  const userPostal = String(user?.post_code ?? "").replace(/\D/g, "");
+  const postalOk = userPostal.length === 10;
+  const addressOk = Boolean(String(user?.address ?? "").trim());
 
   const carrierLabel = (value) => {
     const v = parseInt(value, 10);
@@ -179,6 +183,18 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
       {!serial ? (
         <>
+          <div className="rounded-lg border border-gray-100 bg-white/80 px-3 py-2.5 text-xs space-y-1.5">
+            <p className="font-bold text-gray-700">آدرس ارسال (از پروفایل مشتری — همراه ثبت در Cod24)</p>
+            <p className={`leading-6 ${addressOk ? "text-gray-700" : "text-red-700"}`}>
+              {addressOk ? user.address : "آدرس ثبت نشده؛ قبل از ثبت Cod24 پروفایل کاربر را کامل کنید."}
+            </p>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
+              <span className={postalOk ? "" : "text-red-700"}>
+                کد پستی: {postalOk ? userPostal : user?.post_code || "نامعتبر / ناقص"}
+              </span>
+              {user?.phone_number ? <span>موبایل: {user.phone_number}</span> : null}
+            </div>
+          </div>
           <div className="grid gap-2 sm:grid-cols-2">
             {cityResolveNote ? (
               <p className="text-[10px] text-violet-800 leading-5 sm:col-span-2">{cityResolveNote}</p>
