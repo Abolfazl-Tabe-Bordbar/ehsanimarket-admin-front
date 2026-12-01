@@ -1,0 +1,47 @@
+import { baseUrl } from "@/data/variables";
+import { TopRightToast } from "@/components/modules/Toast";
+import getCookie from "./cookies/getCookie";
+
+function authHeaders(extra = {}) {
+  return {
+    cookies: getCookie("ramian-pakhsh-admin"),
+    ...extra,
+  };
+}
+
+async function request(path, options = {}, { toast = false } = {}) {
+  try {
+    const res = await fetch(`${baseUrl}${path}`, {
+      cache: "no-store",
+      ...options,
+      headers: { ...authHeaders(), ...(options.headers || {}) },
+    });
+    const data = await res.json();
+    if (toast && data?.message) {
+      TopRightToast.fire({ icon: data.status ? "success" : "error", title: data.message });
+    }
+    return data;
+  } catch {
+    if (toast) TopRightToast.fire({ icon: "error", title: "خطایی رخ داده است. دوباره تلاش کنید" });
+    return { status: false, message: "خطایی رخ داده است. دوباره تلاش کنید" };
+  }
+}
+
+export const getCod24Status = () => request("/cod24/status");
+
+export const searchCod24Cities = (q) =>
+  request(`/cod24/cities?q=${encodeURIComponent(q)}`);
+
+export const queueOrderOnCod24 = (orderId, body = {}) =>
+  request(`/orders/${orderId}/cod24/queue`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }, { toast: true });
+
+export const setCod24Carrier = (orderId, body) =>
+  request(`/orders/${orderId}/cod24/carrier`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }, { toast: true });

@@ -1,0 +1,227 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+import Swal from "sweetalert2";
+import {
+  getCod24Status,
+  queueOrderOnCod24,
+  searchCod24Cities,
+  setCod24Carrier,
+} from "@/funcs/cod24";
+
+const CARRIER_OPTIONS = [
+  { value: 1, label: "حامل ۱" },
+  { value: 2, label: "حامل ۲" },
+  { value: 3, label: "حامل ۳" },
+  { value: 4, label: "حامل ۴" },
+  { value: 5, label: "حامل ۵" },
+  { value: 6, label: "حامل ۶" },
+  { value: 7, label: "حامل ۷" },
+  { value: 8, label: "حامل ۸" },
+  { value: 9, label: "حامل ۹" },
+  { value: 10, label: "حامل ۱۰" },
+];
+
+export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess }) {
+  const [configured, setConfigured] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [serial, setSerial] = useState(purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
+  const [carrierType, setCarrierType] = useState(
+    purchaseInfo?.cod24_carrier_type ? String(purchaseInfo.cod24_carrier_type) : "1"
+  );
+  const [cityQuery, setCityQuery] = useState("");
+  const [cityHits, setCityHits] = useState([]);
+  const [cityCode, setCityCode] = useState("");
+
+  const rejectedTab = tabStatus === "not-send";
+
+  useEffect(() => {
+    getCod24Status().then((res) => setConfigured(Boolean(res?.body?.configured)));
+  }, []);
+
+  useEffect(() => {
+    if (!cityQuery || cityQuery.length < 2) {
+      setCityHits([]);
+      return;
+    }
+    const t = setTimeout(() => {
+      searchCod24Cities(cityQuery).then((res) => {
+        if (res?.status) setCityHits(res.data || []);
+      });
+    }, 350);
+    return () => clearTimeout(t);
+  }, [cityQuery]);
+
+  if (rejectedTab) return null;
+
+  const queueHandler = async () => {
+    if (!configured) {
+      Swal.fire({
+        icon: "warning",
+        title: "Cod24 پیکربندی نشده",
+        text: "روی سرور API متغیرهای COD24_USERNAME و COD24_PASSWORD را در .env بگذارید.",
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
+
+    if (serial) {
+      Swal.fire({
+        icon: "info",
+        title: "قبلاً ثبت شده",
+        text: `serial Cod24: ${serial}`,
+        confirmButtonText: "باشه",
+      });
+      return;
+    }
+
+    const confirm = await Swal.fire({
+      icon: "question",
+      title: "ثبت در صف Cod24",
+      html: `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به OrderQueue ارسال می‌شود.</p>`,
+      showCancelButton: true,
+      confirmButtonText: "ثبت",
+      cancelButtonText: "انصراف",
+    });
+    if (!confirm.isConfirmed) return;
+
+    setLoading(true);
+    const body = {};
+    if (cityCode) body.cityCode = parseInt(cityCode, 10);
+    if (carrierType) body.carrierType = parseInt(carrierType, 10);
+
+    const res = await queueOrderOnCod24(purchaseInfo.id, body);
+    setLoading(false);
+    if (res?.status) {
+      const s = res?.body?.cod24_serial;
+      if (s) setSerial(String(s));
+      onSuccess?.();
+    }
+  };
+
+  const carrierHandler = async () => {
+    if (!serial) return;
+    setLoading(true);
+    const res = await setCod24Carrier(purchaseInfo.id, {
+      carrierType: parseInt(carrierType, 10),
+    });
+    setLoading(false);
+    if (res?.status) onSuccess?.();
+  };
+
+  return (
+    <div className="rounded-xl border border-violet-100 bg-violet-50/50 px-3 py-3 space-y-3">
+      <div className="flex items-center gap-2 text-violet-900">
+        <LocalShippingOutlinedIcon sx={{ fontSize: 18 }} />
+        <p className="text-xs font-bold">ارسال Cod24</p>
+        {configured === false ? (
+          <span className="text-[10px] text-amber-700 mr-auto">غیرفعال (env)</span>
+        ) : null}
+        {serial ? (
+          <span className="text-[10px] font-mono text-violet-800 mr-auto" dir="ltr">
+            serial: {serial}
+          </span>
+        ) : null}
+      </div>
+
+      {!serial ? (
+        <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="block text-[11px] text-gray-600">
+              شهر Cod24 (اختیاری)
+              <input
+                type="text"
+                className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                placeholder="جستجو نام شهر..."
+                value={cityQuery}
+                onChange={(e) => setCityQuery(e.target.value)}
+              />
+            </label>
+            <label className="block text-[11px] text-gray-600">
+              کد شهر (دستی)
+              <input
+                type="number"
+                className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                placeholder="cityCode"
+                value={cityCode}
+                onChange={(e) => setCityCode(e.target.value)}
+              />
+            </label>
+          </div>
+          {cityHits.length ? (
+            <ul className="max-h-28 overflow-y-auto rounded-lg border border-violet-100 bg-white text-xs divide-y">
+              {cityHits.map((c) => (
+                <li key={c.cityCode}>
+                  <button
+                    type="button"
+                    className="w-full px-2 py-1.5 text-right hover:bg-violet-50"
+                    onClick={() => {
+                      setCityCode(String(c.cityCode));
+                      setCityQuery(`${c.cityName}${c.stateName ? ` — ${c.stateName}` : ""}`);
+                      setCityHits([]);
+                    }}
+                  >
+                    {c.cityName}
+                    {c.stateName ? ` (${c.stateName})` : ""} — {c.cityCode}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <label className="block text-[11px] text-gray-600">
+            حامل (بعد از ثبت)
+            <select
+              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+              value={carrierType}
+              onChange={(e) => setCarrierType(e.target.value)}
+            >
+              {CARRIER_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={loading}
+            className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
+            onClick={queueHandler}
+          >
+            {loading ? "در حال ارسال..." : "ثبت در صف Cod24"}
+          </button>
+        </>
+      ) : (
+        <div className="flex flex-wrap items-end gap-2">
+          <label className="block text-[11px] text-gray-600 flex-1 min-w-[140px]">
+            تغییر حامل
+            <select
+              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+              value={carrierType}
+              onChange={(e) => setCarrierType(e.target.value)}
+            >
+              {CARRIER_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            disabled={loading}
+            className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
+            onClick={carrierHandler}
+          >
+            {loading ? "..." : "اعمال حامل"}
+          </button>
+        </div>
+      )}
+
+      {purchaseInfo?.cod24_last_error ? (
+        <p className="text-[11px] text-red-700 leading-5">{purchaseInfo.cod24_last_error}</p>
+      ) : null}
+    </div>
+  );
+}

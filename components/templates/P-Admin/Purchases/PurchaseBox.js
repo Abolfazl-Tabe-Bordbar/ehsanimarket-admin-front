@@ -28,6 +28,7 @@ import {
 import CopyButton from "./CopyButton";
 import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
+import Cod24PurchasePanel from "./Cod24PurchasePanel";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, copyValue = null }) {
   return (
@@ -198,6 +199,14 @@ function PurchaseBox({
           </div>
 
           <PurchaseStageTimeline purchaseInfo={purchaseInfo} compact />
+
+          {status !== "pending" && status !== "not-send" ? (
+            <Cod24PurchasePanel
+              purchaseInfo={purchaseInfo}
+              tabStatus={status}
+              onSuccess={getPurchasesHandler}
+            />
+          ) : null}
 
           {status === "pending" ? (
             <div className="flex items-start gap-2 rounded-xl border border-sky-100 bg-sky-50/70 px-3 py-2.5">
