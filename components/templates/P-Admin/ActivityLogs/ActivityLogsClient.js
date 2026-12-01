@@ -241,7 +241,7 @@ function ActivityLogsClient() {
                 summaryRows.map((row, idx) => (
                   <tr key={`${row.tehran_date}-${row.admin_id}-${row.action}-${idx}`} className="border-t border-gray-100">
                     <td className="p-3">{formatTehranDayKey(row.tehran_date)}</td>
-                    <td className="p-3 font-medium text-gray-700">#{row.admin_id}</td>
+                    <td className="p-3">{row.admin_name || "—"}</td>
                     <td className="p-3">{actionLabel(row.action)}</td>
                     <td className="p-3 font-semibold text-[#253c8a]">
                       {Number(row.count || 0).toLocaleString("fa-IR")}
@@ -275,9 +275,7 @@ function ActivityLogsClient() {
                   rows.map((row) => (
                     <tr key={row.id} className="border-t border-gray-100 align-top">
                       <td className="p-3 whitespace-nowrap">{formatDateTime(row.at)}</td>
-                      <td className="p-3 whitespace-nowrap font-medium text-gray-700">
-                        #{row.admin_id}
-                      </td>
+                      <td className="p-3 whitespace-nowrap">{row.admin_name || "—"}</td>
                       <td className="p-3 whitespace-nowrap">{actionLabel(row.action)}</td>
                       <td className="p-3 text-gray-700">{row.summary}</td>
                     </tr>
