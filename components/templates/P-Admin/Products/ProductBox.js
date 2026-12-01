@@ -64,6 +64,7 @@ function ProductBox(props) {
   const [localWarehouseUnsynced, setLocalWarehouseUnsynced] = useState(null);
   const [productCode, setProductCode] = useState(String(props.product_code || "").trim());
   const [isProductCodeSaving, setIsProductCodeSaving] = useState(false);
+  const [productCodeDirty, setProductCodeDirty] = useState(false);
 
   useEffect(() => {
     setStockCount(Number(props.count || 0));
@@ -71,6 +72,7 @@ function ProductBox(props) {
 
   useEffect(() => {
     setProductCode(String(props.product_code || "").trim());
+    setProductCodeDirty(false);
   }, [props.product_code]);
 
   let discountPercent = null;
@@ -176,7 +178,10 @@ function ProductBox(props) {
   const saveProductCodeHandler = async () => {
     const next = productCode.trim();
     const prev = String(props.product_code || "").trim();
-    if (next === prev || isProductCodeSaving) return;
+    if (next === prev || isProductCodeSaving) {
+      setProductCodeDirty(false);
+      return;
+    }
 
     setIsProductCodeSaving(true);
     const res = await patchProductCode(props.id, next);
@@ -184,8 +189,11 @@ function ProductBox(props) {
     if (res?.status) {
       const saved = res.body?.product_code ?? (next || null);
       setProductCode(saved ? String(saved).trim() : "");
+      setProductCodeDirty(false);
+      props.getProductsHandler?.();
     } else {
       setProductCode(prev);
+      setProductCodeDirty(false);
     }
   };
 
@@ -312,22 +320,40 @@ function ProductBox(props) {
               </div>
             </MetaItem>
             <MetaItem icon={TagOutlinedIcon} label="شناسه">
-              <input
-                type="text"
-                className="w-full min-w-[7.5rem] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-brand-navy dir-ltr text-left outline-none focus:border-brand-navy/40 focus:ring-1 focus:ring-brand-navy/20 disabled:opacity-50"
-                value={productCode}
-                onChange={(e) => setProductCode(e.target.value)}
-                onBlur={saveProductCodeHandler}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    e.currentTarget.blur();
-                  }
-                }}
-                disabled={isProductCodeSaving}
-                placeholder="—"
-                aria-label="شناسه کالا در کارآمد"
-              />
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center">
+                <input
+                  type="text"
+                  className={`w-full min-w-[6.5rem] flex-1 rounded-lg border bg-white px-2 py-1.5 text-sm font-medium text-brand-navy dir-ltr text-left outline-none focus:ring-1 disabled:opacity-50 ${
+                    productCodeDirty
+                      ? "border-amber-400 focus:border-amber-500 focus:ring-amber-200"
+                      : "border-gray-200 focus:border-brand-navy/40 focus:ring-brand-navy/20"
+                  }`}
+                  value={productCode}
+                  onChange={(e) => {
+                    setProductCode(e.target.value);
+                    setProductCodeDirty(
+                      e.target.value.trim() !== String(props.product_code || "").trim()
+                    );
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      saveProductCodeHandler();
+                    }
+                  }}
+                  disabled={isProductCodeSaving}
+                  placeholder="وارد کنید"
+                  aria-label="شناسه کالا در کارآمد"
+                />
+                <button
+                  type="button"
+                  onClick={saveProductCodeHandler}
+                  disabled={isProductCodeSaving || !productCodeDirty}
+                  className="shrink-0 rounded-lg border border-brand-navy/25 bg-brand-navy/5 px-2.5 py-1.5 text-[11px] font-bold text-brand-navy hover:bg-brand-navy/10 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                >
+                  ذخیره
+                </button>
+              </div>
             </MetaItem>
             <MetaItem icon={Inventory2OutlinedIcon} label="موجودی">
               <div
