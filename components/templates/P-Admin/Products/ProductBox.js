@@ -20,6 +20,7 @@ import { TopRightToast } from "@/components/modules/Toast";
 import deleteProduct from "@/funcs/deleteProduct";
 import deleteOffer from "@/funcs/deleteOffer";
 import adjustProductStock from "@/funcs/adjustProductStock";
+import patchProductCode from "@/funcs/patchProductCode";
 import {
   applyProductKcoStock,
   inquiryProductKcoStock,
@@ -28,6 +29,7 @@ import { auditKcoWarehouse } from "@/funcs/kco";
 import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import SyncProblemOutlinedIcon from "@mui/icons-material/SyncProblemOutlined";
+import TagOutlinedIcon from "@mui/icons-material/TagOutlined";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, children = null }) {
   return (
@@ -60,10 +62,16 @@ function ProductBox(props) {
   const [kcoApplyBusy, setKcoApplyBusy] = useState(false);
   const [kcoSyncCheckBusy, setKcoSyncCheckBusy] = useState(false);
   const [localWarehouseUnsynced, setLocalWarehouseUnsynced] = useState(null);
+  const [productCode, setProductCode] = useState(String(props.product_code || "").trim());
+  const [isProductCodeSaving, setIsProductCodeSaving] = useState(false);
 
   useEffect(() => {
     setStockCount(Number(props.count || 0));
   }, [props.count]);
+
+  useEffect(() => {
+    setProductCode(String(props.product_code || "").trim());
+  }, [props.product_code]);
 
   let discountPercent = null;
   if (
@@ -165,6 +173,22 @@ function ProductBox(props) {
     });
   };
 
+  const saveProductCodeHandler = async () => {
+    const next = productCode.trim();
+    const prev = String(props.product_code || "").trim();
+    if (next === prev || isProductCodeSaving) return;
+
+    setIsProductCodeSaving(true);
+    const res = await patchProductCode(props.id, next);
+    setIsProductCodeSaving(false);
+    if (res?.status) {
+      const saved = res.body?.product_code ?? (next || null);
+      setProductCode(saved ? String(saved).trim() : "");
+    } else {
+      setProductCode(prev);
+    }
+  };
+
   const adjustStockHandler = async (delta) => {
     if (isStockUpdating) return;
     if (delta < 0 && stockCount <= 0) return;
@@ -197,7 +221,9 @@ function ProductBox(props) {
 
   return (
     <div className="space-y-3">
-      {(isLoading || kcoInquiryBusy || kcoApplyBusy || kcoSyncCheckBusy) && <Loader />}
+      {(isLoading || kcoInquiryBusy || kcoApplyBusy || kcoSyncCheckBusy || isProductCodeSaving) && (
+        <Loader />
+      )}
       {isEditProductModalShow && (
         <EditProductModal
           setIsEditProductModalShow={setIsEditProductModalShow}
@@ -284,6 +310,24 @@ function ProductBox(props) {
                   {displayPrice.toLocaleString("fa-IR")} تومان
                 </span>
               </div>
+            </MetaItem>
+            <MetaItem icon={TagOutlinedIcon} label="کد محصول (GoodsId)">
+              <input
+                type="text"
+                className="w-full min-w-[7.5rem] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-brand-navy dir-ltr text-left outline-none focus:border-brand-navy/40 focus:ring-1 focus:ring-brand-navy/20 disabled:opacity-50"
+                value={productCode}
+                onChange={(e) => setProductCode(e.target.value)}
+                onBlur={saveProductCodeHandler}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    e.currentTarget.blur();
+                  }
+                }}
+                disabled={isProductCodeSaving}
+                placeholder="GoodsId"
+                aria-label="کد محصول GoodsId"
+              />
             </MetaItem>
             <MetaItem icon={Inventory2OutlinedIcon} label="موجودی">
               <div
