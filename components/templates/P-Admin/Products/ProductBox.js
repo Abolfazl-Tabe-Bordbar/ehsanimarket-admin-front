@@ -353,32 +353,57 @@ function ProductBox(props) {
               </button>
             </div>
             {kcoPreview ? (
-              <p className="text-xs text-gray-600 leading-6">
-                {kcoPreview.warehouseWarning ? (
-                  <span className="mb-1 block text-amber-800">{kcoPreview.warehouseWarning}</span>
+              <div className="space-y-2">
+                <p className="text-xs text-gray-600 leading-6">
+                  {kcoPreview.warehouseWarning ? (
+                    <span className="mb-1 block text-amber-800">{kcoPreview.warehouseWarning}</span>
+                  ) : null}
+                  <span className="font-semibold text-gray-800">
+                    {kcoPreview.goodsName || props.name}
+                  </span>
+                  {" — "}
+                  جمع انبارهای فعال:{" "}
+                  <span className="dir-ltr tabular-nums font-bold text-brand-navy">
+                    {Number(kcoPreview.totalFree || 0).toLocaleString("fa-IR")}
+                  </span>
+                  {kcoPreview.stockSyncPercent != null && kcoPreview.stockSyncPercent < 100 ? (
+                    <>
+                      {" "}
+                      (درصد {Number(kcoPreview.stockSyncPercent).toLocaleString("fa-IR")}٪)
+                    </>
+                  ) : null}
+                  {"؛ "}
+                  پیشنهاد برای سایت:{" "}
+                  <span className="dir-ltr tabular-nums font-bold text-emerald-700">
+                    {Number(kcoPreview.suggestedCount || 0).toLocaleString("fa-IR")}
+                  </span>
+                  {" "}
+                  (فعلی: {Number(kcoPreview.currentCount ?? stockCount).toLocaleString("fa-IR")})
+                </p>
+                {(kcoPreview.kcoStores || kcoPreview.stores)?.length ? (
+                  <ul className="rounded-lg border border-gray-200 bg-white divide-y divide-gray-100">
+                    <li className="px-2.5 py-1.5 text-[10px] font-bold text-gray-500">
+                      موجودی قابل فروش به تفکیک انبار (کارآمد)
+                    </li>
+                    {(kcoPreview.kcoStores || kcoPreview.stores).map((store) => (
+                      <li
+                        key={store.id}
+                        className="flex items-center justify-between gap-3 px-2.5 py-1.5 text-[11px]"
+                      >
+                        <span className="text-gray-700 min-w-0 truncate">
+                          {store.name || `انبار ${store.id}`}
+                          {store.activeOnSite === false ? (
+                            <span className="mr-1 text-amber-700">(غیرفعال در سایت)</span>
+                          ) : null}
+                        </span>
+                        <span className="shrink-0 dir-ltr tabular-nums font-bold text-brand-navy">
+                          {Number(store.free || 0).toLocaleString("fa-IR")}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
                 ) : null}
-                <span className="font-semibold text-gray-800">
-                  {kcoPreview.goodsName || props.name}
-                </span>
-                {" — "}
-                جمع انبارهای فعال:{" "}
-                <span className="dir-ltr tabular-nums font-bold text-brand-navy">
-                  {Number(kcoPreview.totalFree || 0).toLocaleString("fa-IR")}
-                </span>
-                {kcoPreview.stockSyncPercent != null && kcoPreview.stockSyncPercent < 100 ? (
-                  <>
-                    {" "}
-                    (درصد {Number(kcoPreview.stockSyncPercent).toLocaleString("fa-IR")}٪)
-                  </>
-                ) : null}
-                {"؛ "}
-                پیشنهاد برای سایت:{" "}
-                <span className="dir-ltr tabular-nums font-bold text-emerald-700">
-                  {Number(kcoPreview.suggestedCount || 0).toLocaleString("fa-IR")}
-                </span>
-                {" "}
-                (فعلی: {Number(kcoPreview.currentCount ?? stockCount).toLocaleString("fa-IR")})
-              </p>
+              </div>
             ) : (
               <p className="text-[11px] text-gray-500">
                 استعلام فقط نمایش می‌دهد؛ «اعمال» موجودی سایت را طبق کارآمد (انبارهای فعال + درصد محصول) می‌نویسد.
