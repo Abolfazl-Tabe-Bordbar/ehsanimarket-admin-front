@@ -6,6 +6,7 @@ import TextField from "@mui/material/TextField";
 import { ACTIVITY_ACTION_LABELS } from "@/funcs/adminActivityLogs";
 
 const ALL_OPTION = { id: "", label: "همه" };
+const ADMIN_FONT = "IRANSans, sans-serif";
 
 function ActivityActionSelect({ value, onChange }) {
   const options = useMemo(
@@ -43,18 +44,45 @@ function ActivityActionSelect({ value, onChange }) {
       sx={{
         width: "100%",
         minWidth: 220,
+        fontFamily: ADMIN_FONT,
         "& .MuiOutlinedInput-root": {
-          borderRadius: "0.5rem",
+          borderRadius: "0.75rem",
           fontSize: "0.875rem",
+          fontFamily: "inherit",
           backgroundColor: "#fff",
+        },
+        "& .MuiInputBase-input": {
+          fontFamily: "inherit",
+        },
+        "& .MuiAutocomplete-option": {
+          fontFamily: "inherit",
+          fontSize: "0.875rem",
+        },
+        "& .MuiAutocomplete-noOptions": {
+          fontFamily: "inherit",
+          fontSize: "0.875rem",
         },
       }}
       dir="rtl"
       renderInput={(params) => (
-        <TextField {...params} placeholder="جستجو یا انتخاب نوع فعالیت..." />
+        <TextField
+          {...params}
+          placeholder="جستجو یا انتخاب نوع فعالیت..."
+          sx={{ fontFamily: ADMIN_FONT }}
+        />
       )}
       slotProps={{
-        listbox: { style: { maxHeight: 280 } },
+        paper: {
+          className: "font-IRANSans",
+          sx: { fontFamily: ADMIN_FONT },
+        },
+        popper: {
+          className: "font-IRANSans",
+        },
+        listbox: {
+          className: "font-IRANSans",
+          style: { maxHeight: 280 },
+        },
       }}
     />
   );
