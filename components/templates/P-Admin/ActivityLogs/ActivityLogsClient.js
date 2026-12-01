@@ -12,6 +12,7 @@ import {
 } from "@/funcs/adminActivityLogs";
 import PersianDateField from "@/components/templates/P-Admin/Articles/PersianDateField";
 import ActivityLogDetailModal from "@/components/templates/P-Admin/ActivityLogs/ActivityLogDetailModal";
+import ActivityActionSelect from "@/components/templates/P-Admin/ActivityLogs/ActivityActionSelect";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -228,20 +229,9 @@ function ActivityLogsClient() {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm min-w-[200px]">
+          <label className="flex flex-col gap-1 text-sm min-w-[240px] flex-1 max-w-sm">
             <span className="text-gray-600">نوع فعالیت</span>
-            <select
-              className="admin-input"
-              value={action}
-              onChange={(e) => setAction(e.target.value)}
-            >
-              <option value="">همه</option>
-              {Object.entries(ACTIVITY_ACTION_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
-            </select>
+            <ActivityActionSelect value={action} onChange={setAction} />
           </label>
           <button type="button" className="admin-btn-primary" onClick={applyFilters}>
             اعمال فیلتر
