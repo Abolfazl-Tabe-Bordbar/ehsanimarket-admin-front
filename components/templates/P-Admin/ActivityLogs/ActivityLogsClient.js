@@ -9,6 +9,7 @@ import {
   getAdminActivityLogs,
   getAdminActivitySummary,
 } from "@/funcs/adminActivityLogs";
+import PersianDateField from "@/components/templates/P-Admin/Articles/PersianDateField";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -21,32 +22,49 @@ function formatDateTime(value) {
   });
 }
 
-function todayIso() {
+function toTehranIso(date) {
+  if (!date) return "";
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Tehran",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(new Date());
+  }).format(date);
 }
 
-function daysAgoIso(days) {
+function dateFromTehranIso(iso) {
+  if (!iso) return null;
+  const d = new Date(`${iso}T12:00:00+03:30`);
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function defaultToIso() {
+  return toTehranIso(new Date());
+}
+
+function defaultFromIso(days = 7) {
   const d = new Date();
   d.setDate(d.getDate() - days);
-  return new Intl.DateTimeFormat("en-CA", {
+  return toTehranIso(d);
+}
+
+function formatTehranDayKey(iso) {
+  const d = dateFromTehranIso(iso);
+  if (!d) return iso || "—";
+  return d.toLocaleDateString("fa-IR", {
     timeZone: "Asia/Tehran",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
-  }).format(d);
+  });
 }
 
 function ActivityLogsClient() {
   const [tab, setTab] = useState("summary");
   const [busy, setBusy] = useState(false);
   const [configError, setConfigError] = useState(null);
-  const [from, setFrom] = useState(daysAgoIso(7));
-  const [to, setTo] = useState(todayIso());
+  const [from, setFrom] = useState(defaultFromIso(7));
+  const [to, setTo] = useState(defaultToIso());
   const [adminId, setAdminId] = useState("");
   const [action, setAction] = useState("");
   const [admins, setAdmins] = useState([]);
@@ -122,22 +140,20 @@ function ActivityLogsClient() {
 
       <div className="admin-card p-5 space-y-4">
         <div className="flex flex-col lg:flex-row flex-wrap gap-3 items-end">
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 text-sm min-w-[180px]">
             <span className="text-gray-600">از تاریخ</span>
-            <input
-              type="date"
-              className="admin-input"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
+            <PersianDateField
+              value={dateFromTehranIso(from)}
+              onChange={(date) => setFrom(toTehranIso(date))}
+              placeholder="انتخاب تاریخ شروع"
             />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="flex flex-col gap-1 text-sm min-w-[180px]">
             <span className="text-gray-600">تا تاریخ</span>
-            <input
-              type="date"
-              className="admin-input"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
+            <PersianDateField
+              value={dateFromTehranIso(to)}
+              onChange={(date) => setTo(toTehranIso(date))}
+              placeholder="انتخاب تاریخ پایان"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm min-w-[160px]">
@@ -208,7 +224,7 @@ function ActivityLogsClient() {
           <table className="w-full text-sm text-right">
             <thead className="bg-gray-50 text-gray-600">
               <tr>
-                <th className="p-3 font-semibold">تاریخ (تهران)</th>
+                <th className="p-3 font-semibold">تاریخ شمسی</th>
                 <th className="p-3 font-semibold">ادمین</th>
                 <th className="p-3 font-semibold">فعالیت</th>
                 <th className="p-3 font-semibold">تعداد</th>
@@ -224,7 +240,7 @@ function ActivityLogsClient() {
               ) : (
                 summaryRows.map((row, idx) => (
                   <tr key={`${row.tehran_date}-${row.admin_id}-${row.action}-${idx}`} className="border-t border-gray-100">
-                    <td className="p-3">{row.tehran_date}</td>
+                    <td className="p-3">{formatTehranDayKey(row.tehran_date)}</td>
                     <td className="p-3">
                       {row.admin_name}
                       <span className="text-xs text-gray-400 mr-1">#{row.admin_id}</span>
