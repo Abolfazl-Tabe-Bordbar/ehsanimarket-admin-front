@@ -12,6 +12,12 @@ import {
   setCod24Carrier,
 } from "@/funcs/cod24";
 
+function toLatinDigits(value) {
+  return String(value ?? "")
+    .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+    .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
 const FALLBACK_CARRIERS = [
   { value: 1, label: "پست جمهوری اسلامی" },
   { value: 2, label: "تیپاکس" },
@@ -35,12 +41,21 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [cityCode, setCityCode] = useState("");
   const [carrierOptions, setCarrierOptions] = useState(FALLBACK_CARRIERS);
   const [cityResolveNote, setCityResolveNote] = useState("");
+  const [shipAddress, setShipAddress] = useState("");
+  const [shipPostal, setShipPostal] = useState("");
+  const [shipMobile, setShipMobile] = useState("");
+  const [weightKg, setWeightKg] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
   const user = purchaseInfo?.user;
-  const userPostal = String(user?.post_code ?? "").replace(/\D/g, "");
-  const postalOk = userPostal.length === 10;
-  const addressOk = Boolean(String(user?.address ?? "").trim());
+  const postalDigits = toLatinDigits(shipPostal).replace(/\D/g, "");
+  const postalOk = postalDigits.length === 10;
+  const addressOk = Boolean(String(shipAddress).trim());
+  const weightKgNum = parseFloat(String(weightKg).replace(",", "."));
+  const weightGrams =
+    Number.isFinite(weightKgNum) && weightKgNum > 0
+      ? Math.max(Math.round(weightKgNum * 1000), 100)
+      : null;
 
   const carrierLabel = (value) => {
     const v = parseInt(value, 10);
@@ -64,6 +79,16 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       }
     });
   }, [purchaseInfo?.cod24_carrier_type]);
+
+  useEffect(() => {
+    if (!purchaseInfo?.id) return;
+    const u = purchaseInfo.user;
+    setShipAddress(u?.address ? String(u.address) : "");
+    setShipPostal(u?.post_code ? String(u.post_code).replace(/\D/g, "") : "");
+    setShipMobile(u?.phone_number ? String(u.phone_number) : "");
+    const kg = Number(purchaseInfo.total_weight_kg);
+    setWeightKg(kg > 0 ? String(kg) : "");
+  }, [purchaseInfo?.id, purchaseInfo?.total_weight_kg, purchaseInfo?.user]);
 
   useEffect(() => {
     if (serial || !purchaseInfo?.id) return;
@@ -137,8 +162,26 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     });
     if (!confirm.isConfirmed) return;
 
+    if (!addressOk) {
+      Swal.fire({ icon: "warning", title: "آدرس خالی است", confirmButtonText: "متوجه شدم" });
+      return;
+    }
+    if (!postalOk) {
+      Swal.fire({ icon: "warning", title: "کد پستی باید ۱۰ رقم باشد", confirmButtonText: "متوجه شدم" });
+      return;
+    }
+    if (!weightGrams) {
+      Swal.fire({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
+      return;
+    }
+
     setLoading(true);
-    const body = {};
+    const body = {
+      address: shipAddress.trim(),
+      postalCode: postalDigits,
+      mobile: shipMobile.trim(),
+      totalWeightKg: weightKgNum,
+    };
     if (cityCode) body.cityCode = parseInt(cityCode, 10);
     if (carrierType) body.carrierType = parseInt(carrierType, 10);
 
@@ -183,16 +226,63 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
       {!serial ? (
         <>
-          <div className="rounded-lg border border-gray-100 bg-white/80 px-3 py-2.5 text-xs space-y-1.5">
-            <p className="font-bold text-gray-700">آدرس ارسال (از پروفایل مشتری — همراه ثبت در Cod24)</p>
-            <p className={`leading-6 ${addressOk ? "text-gray-700" : "text-red-700"}`}>
-              {addressOk ? user.address : "آدرس ثبت نشده؛ قبل از ثبت Cod24 پروفایل کاربر را کامل کنید."}
+          <div className="rounded-lg border border-gray-100 bg-white/80 px-3 py-2.5 space-y-2">
+            <p className="text-xs font-bold text-gray-700">
+              آدرس و وزن ارسال
+              <span className="font-normal text-gray-500 mr-1">(پیش‌فرض از پروفایل / سفارش — قابل ویرایش)</span>
             </p>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-gray-600">
-              <span className={postalOk ? "" : "text-red-700"}>
-                کد پستی: {postalOk ? userPostal : user?.post_code || "نامعتبر / ناقص"}
-              </span>
-              {user?.phone_number ? <span>موبایل: {user.phone_number}</span> : null}
+            <label className="block text-[11px] text-gray-600">
+              آدرس دقیق گیرنده
+              <textarea
+                rows={2}
+                className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm resize-y min-h-[52px] ${
+                  addressOk ? "border-gray-200" : "border-red-300"
+                }`}
+                value={shipAddress}
+                onChange={(e) => setShipAddress(e.target.value)}
+                maxLength={250}
+              />
+            </label>
+            <div className="grid gap-2 sm:grid-cols-3">
+              <label className="block text-[11px] text-gray-600">
+                کد پستی
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm ${
+                    postalOk ? "border-gray-200" : "border-red-300"
+                  }`}
+                  value={shipPostal}
+                  onChange={(e) => setShipPostal(e.target.value.replace(/[^\d۰-۹]/g, ""))}
+                  maxLength={10}
+                />
+              </label>
+              <label className="block text-[11px] text-gray-600">
+                موبایل گیرنده
+                <input
+                  type="text"
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                  value={shipMobile}
+                  onChange={(e) => setShipMobile(e.target.value)}
+                  maxLength={11}
+                />
+              </label>
+              <label className="block text-[11px] text-gray-600">
+                وزن مرسوله (کیلوگرم)
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.001"
+                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(e.target.value)}
+                />
+                <span className="text-[10px] text-gray-500 mt-0.5 block">
+                  {weightGrams
+                    ? `ارسال به Cod24: ${weightGrams.toLocaleString("fa")} گرم`
+                    : "وزن سفارش خالی است — مقدار را وارد کنید"}
+                </span>
+              </label>
             </div>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
