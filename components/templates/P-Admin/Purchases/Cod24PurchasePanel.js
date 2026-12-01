@@ -6,6 +6,7 @@ import Swal from "sweetalert2";
 import {
   getCod24Status,
   getCod24Carriers,
+  resolveCod24OrderCity,
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
@@ -33,6 +34,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [cityHits, setCityHits] = useState([]);
   const [cityCode, setCityCode] = useState("");
   const [carrierOptions, setCarrierOptions] = useState(FALLBACK_CARRIERS);
+  const [cityResolveNote, setCityResolveNote] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
 
@@ -58,6 +60,32 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       }
     });
   }, [purchaseInfo?.cod24_carrier_type]);
+
+  useEffect(() => {
+    if (serial || !purchaseInfo?.id) return;
+    const user = purchaseInfo.user;
+    if (user?.city || user?.province) {
+      setCityQuery([user.province, user.city].filter(Boolean).join(" — "));
+    }
+    if (purchaseInfo.cod24_city_code) {
+      setCityCode(String(purchaseInfo.cod24_city_code));
+    }
+
+    resolveCod24OrderCity(purchaseInfo.id).then((res) => {
+      if (!res?.status) return;
+      const d = res.data;
+      if (d?.cityCode) setCityCode(String(d.cityCode));
+      if (d?.label) setCityQuery(d.label);
+      setCityHits([]);
+      if (res.matched === false && res.message) {
+        setCityResolveNote("شهر پروفایل در Cod24 دقیق پیدا نشد؛ در صورت نیاز دستی اصلاح کنید.");
+      } else if (d?.source === "env_fallback") {
+        setCityResolveNote("از کد شهر پیش‌فرض سرور استفاده شد.");
+      } else if (d?.cityCode) {
+        setCityResolveNote("بر اساس شهر ثبت‌شده در پروفایل مشتری پر شد.");
+      }
+    });
+  }, [purchaseInfo?.id, purchaseInfo?.cod24_city_code, serial, purchaseInfo?.user]);
 
   useEffect(() => {
     if (!cityQuery || cityQuery.length < 2) {
@@ -152,8 +180,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       {!serial ? (
         <>
           <div className="grid gap-2 sm:grid-cols-2">
+            {cityResolveNote ? (
+              <p className="text-[10px] text-violet-800 leading-5 sm:col-span-2">{cityResolveNote}</p>
+            ) : null}
             <label className="block text-[11px] text-gray-600">
-              شهر Cod24 (اختیاری)
+              شهر Cod24
               <input
                 type="text"
                 className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
@@ -163,7 +194,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
               />
             </label>
             <label className="block text-[11px] text-gray-600">
-              کد شهر (دستی)
+              کد شهر Cod24
               <input
                 type="number"
                 className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"

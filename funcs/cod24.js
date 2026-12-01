@@ -31,6 +31,9 @@ export const getCod24Status = () => request("/cod24/status");
 
 export const getCod24Carriers = () => request("/cod24/carriers");
 
+export const resolveCod24OrderCity = (orderId) =>
+  request(`/orders/${orderId}/cod24/city`);
+
 export const searchCod24Cities = (q) =>
   request(`/cod24/cities?q=${encodeURIComponent(q)}`);
 
