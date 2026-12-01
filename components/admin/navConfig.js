@@ -36,6 +36,7 @@ import {
   AccountTreeOutlined,
   WarehouseOutlined,
   SyncOutlined,
+  HistoryOutlined,
 } from "@mui/icons-material";
 
 // دسترسی‌های پشتیبانی؛ آیتم‌هایی که permissions دارند فقط برای مدیران دارای آن دسترسی نمایش داده می‌شوند
@@ -382,6 +383,14 @@ export const adminNavGroups = [
         label: "مدیریت ادمین‌ها",
         description: "کاربران پنل مدیریت",
         icon: ManageAccountsOutlinedIcon,
+      },
+      {
+        href: "/p-admin/activity-logs",
+        path: "/p-admin/activity-logs",
+        label: "لاگ فعالیت",
+        description: "عملیات ادمین‌ها به تفکیک تاریخ و کاربر",
+        icon: HistoryOutlined,
+        permissions: ["activity_log_show"],
       },
     ],
   },

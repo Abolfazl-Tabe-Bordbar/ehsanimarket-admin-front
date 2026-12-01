@@ -16,6 +16,7 @@ const PERMISSION_GROUPS = {
   newsletter: { label: "خبرنامه", order: 14 },
   site_settings: { label: "تنظیمات سایت", order: 15 },
   warehouses: { label: "انبارها", order: 16 },
+  activity_log: { label: "لاگ فعالیت", order: 17 },
 };
 
 export function getPermissionGroupKey(name = "") {
@@ -23,6 +24,7 @@ export function getPermissionGroupKey(name = "") {
   if (name.startsWith("festivals")) return "festivals";
   if (name.startsWith("site_settings")) return "site_settings";
   if (name.startsWith("warehouses")) return "warehouses";
+  if (name.startsWith("activity_log")) return "activity_log";
   if (
     name.startsWith("user_tags") ||
     name.startsWith("user_sms") ||
