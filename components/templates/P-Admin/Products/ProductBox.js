@@ -311,7 +311,7 @@ function ProductBox(props) {
                 </span>
               </div>
             </MetaItem>
-            <MetaItem icon={TagOutlinedIcon} label="کد محصول (GoodsId)">
+            <MetaItem icon={TagOutlinedIcon} label="شناسه">
               <input
                 type="text"
                 className="w-full min-w-[7.5rem] rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-brand-navy dir-ltr text-left outline-none focus:border-brand-navy/40 focus:ring-1 focus:ring-brand-navy/20 disabled:opacity-50"
@@ -325,8 +325,8 @@ function ProductBox(props) {
                   }
                 }}
                 disabled={isProductCodeSaving}
-                placeholder="GoodsId"
-                aria-label="کد محصول GoodsId"
+                placeholder="—"
+                aria-label="شناسه کالا در کارآمد"
               />
             </MetaItem>
             <MetaItem icon={Inventory2OutlinedIcon} label="موجودی">
