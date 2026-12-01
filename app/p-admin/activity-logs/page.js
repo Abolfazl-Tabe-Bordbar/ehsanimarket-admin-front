@@ -9,7 +9,7 @@ function page() {
   return (
     <AdminPageShell
       title="لاگ فعالیت"
-      description="ثبت و مرور عملیات ادمین‌ها روی محصولات و سایر بخش‌ها (ذخیره در MongoDB)"
+      description="ثبت و مرور عملیات ادمین‌ها روی محصولات و سایر بخش‌ها"
     >
       <ActivityLogsClient />
     </AdminPageShell>
