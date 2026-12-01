@@ -6,10 +6,12 @@ import getAdmins from "@/funcs/getAdmins";
 import getCookie from "@/funcs/cookies/getCookie";
 import {
   ACTIVITY_ACTION_LABELS,
+  getAdminActivityLogDetail,
   getAdminActivityLogs,
   getAdminActivitySummary,
 } from "@/funcs/adminActivityLogs";
 import PersianDateField from "@/components/templates/P-Admin/Articles/PersianDateField";
+import ActivityLogDetailModal from "@/components/templates/P-Admin/ActivityLogs/ActivityLogDetailModal";
 
 function formatDateTime(value) {
   if (!value) return "—";
@@ -72,6 +74,9 @@ function ActivityLogsClient() {
   const [summaryRows, setSummaryRows] = useState([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [detailOpen, setDetailOpen] = useState(false);
+  const [detailLog, setDetailLog] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const filters = useMemo(
     () => ({
@@ -133,6 +138,58 @@ function ActivityLogsClient() {
   }, [tab, loadSummary, loadList]);
 
   const actionLabel = (key) => ACTIVITY_ACTION_LABELS[key] || key;
+
+  const openSummaryDetails = async (row) => {
+    const day = row.tehran_date;
+    setFrom(day);
+    setTo(day);
+    setAdminId(String(row.admin_id));
+    setAction(row.action);
+    setTab("detail");
+    setBusy(true);
+    setConfigError(null);
+    const res = await getAdminActivityLogs({
+      from: day,
+      to: day,
+      tehran_date: day,
+      admin_id: row.admin_id,
+      action: row.action,
+      page: 1,
+      limit: 25,
+    });
+    setBusy(false);
+    if (!res?.status) {
+      setConfigError(res?.message || "خطا در دریافت لاگ‌ها");
+      setRows([]);
+      return;
+    }
+    setRows(res.body || []);
+    setPage(res.pagination?.page || 1);
+    setPages(res.pagination?.pages || 1);
+  };
+
+  const openEventDetail = async (id) => {
+    setDetailOpen(true);
+    setDetailLoading(true);
+    setDetailLog(null);
+    const res = await getAdminActivityLogDetail(id);
+    setDetailLoading(false);
+    if (!res?.status) {
+      setDetailOpen(false);
+      setConfigError(res?.message || "خطا در دریافت جزئیات");
+      return;
+    }
+    setDetailLog(res.body);
+  };
+
+  const closeEventDetail = () => {
+    setDetailOpen(false);
+    setDetailLog(null);
+    setDetailLoading(false);
+  };
+
+  const detailLinkClass =
+    "text-[#253c8a] text-xs font-semibold hover:text-[#CA8549] whitespace-nowrap";
 
   return (
     <section className="admin-section space-y-4">
@@ -228,12 +285,13 @@ function ActivityLogsClient() {
                 <th className="p-3 font-semibold">ادمین</th>
                 <th className="p-3 font-semibold">فعالیت</th>
                 <th className="p-3 font-semibold">تعداد</th>
+                <th className="p-3 font-semibold w-[120px]"> </th>
               </tr>
             </thead>
             <tbody>
               {summaryRows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="p-6 text-center text-gray-500">
+                  <td colSpan={5} className="p-6 text-center text-gray-500">
                     رکوردی یافت نشد
                   </td>
                 </tr>
@@ -245,6 +303,11 @@ function ActivityLogsClient() {
                     <td className="p-3">{actionLabel(row.action)}</td>
                     <td className="p-3 font-semibold text-[#253c8a]">
                       {Number(row.count || 0).toLocaleString("fa-IR")}
+                    </td>
+                    <td className="p-3 text-left">
+                      <button type="button" className={detailLinkClass} onClick={() => openSummaryDetails(row)}>
+                        مشاهده جزئیات
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -262,12 +325,13 @@ function ActivityLogsClient() {
                   <th className="p-3 font-semibold">ادمین</th>
                   <th className="p-3 font-semibold">فعالیت</th>
                   <th className="p-3 font-semibold">شرح</th>
+                  <th className="p-3 font-semibold w-[120px]"> </th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="p-6 text-center text-gray-500">
+                    <td colSpan={5} className="p-6 text-center text-gray-500">
                       رکوردی یافت نشد
                     </td>
                   </tr>
@@ -278,6 +342,11 @@ function ActivityLogsClient() {
                       <td className="p-3 whitespace-nowrap">{row.admin_name || "—"}</td>
                       <td className="p-3 whitespace-nowrap">{actionLabel(row.action)}</td>
                       <td className="p-3 text-gray-700">{row.summary}</td>
+                      <td className="p-3 text-left">
+                        <button type="button" className={detailLinkClass} onClick={() => openEventDetail(row.id)}>
+                          مشاهده جزئیات
+                        </button>
+                      </td>
                     </tr>
                   ))
                 )}
@@ -308,6 +377,15 @@ function ActivityLogsClient() {
             </div>
           ) : null}
         </>
+      )}
+
+      {detailOpen && (
+        <ActivityLogDetailModal
+          log={detailLog}
+          loading={detailLoading}
+          onClose={closeEventDetail}
+          actionLabel={actionLabel}
+        />
       )}
     </section>
   );
