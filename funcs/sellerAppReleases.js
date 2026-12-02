@@ -23,10 +23,22 @@ export const getSellerAppReleases = (platform) => {
   return request(`/seller-app-releases${q}`);
 };
 
-const SELLER_APP_UPLOAD_URL = "/api/upload/seller-app-release";
+const directAdminsUrl = `${apiBaseUrl.replace(/\/$/, "")}/admins`;
 
+/**
+ * apk/exe از پروکسی Next رد نمی‌شود — توکن کوچک از پروکسی، فایل مستقیم به api.ehsanimarket.ir.
+ */
 export async function createSellerAppRelease({ platform, version_name, version_code, release_notes, package: file }) {
   try {
+    const tokenRes = await request("/seller-app-releases/upload-token");
+    if (!tokenRes?.status || !tokenRes.upload_token) {
+      TopRightToast.fire({
+        icon: "error",
+        title: tokenRes?.message || "دریافت مجوز آپلود ممکن نشد. صفحه را رفرش کنید.",
+      });
+      return { status: false };
+    }
+
     const formData = new FormData();
     formData.append("platform", platform);
     formData.append("version_name", version_name);
@@ -34,8 +46,8 @@ export async function createSellerAppRelease({ platform, version_name, version_c
     if (release_notes) formData.append("release_notes", release_notes);
     formData.append("package", file);
 
-    const { data } = await axios.post(SELLER_APP_UPLOAD_URL, formData, {
-      withCredentials: true,
+    const { data } = await axios.post(`${directAdminsUrl}/seller-app-releases`, formData, {
+      headers: { "X-Seller-App-Upload-Token": tokenRes.upload_token },
       timeout: 10 * 60 * 1000,
       maxBodyLength: Infinity,
       maxContentLength: Infinity,
@@ -47,9 +59,9 @@ export async function createSellerAppRelease({ platform, version_name, version_c
   } catch (error) {
     const status = error?.response?.status;
     const msg =
-      status === 502 || status === 413
-        ? "آپلود ناموفق بود. پس از دیپلوی ادمین، در Dokploy برای دامنهٔ ادمین client_max_body_size (حداقل 100m) را تنظیم کنید."
-        : "خطایی رخ داده است. دوباره تلاش کنید";
+      status === 502 || status === 413 || error?.code === "ERR_NETWORK"
+        ? "آپلود ناموفق بود. API را دیپلوی کنید و روی دامنهٔ api حد client_max_body_size (حداقل 100m) را تنظیم کنید."
+        : error?.response?.data?.message || "خطایی رخ داده است. دوباره تلاش کنید";
     TopRightToast.fire({ icon: "error", title: msg });
     return { status: false };
   }
