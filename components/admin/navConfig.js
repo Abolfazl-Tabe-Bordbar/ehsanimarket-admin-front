@@ -250,7 +250,7 @@ export const adminNavGroups = [
         href: "/p-admin/customer-classes",
         path: "/p-admin/customer-classes",
         label: "کلاس‌های مشتری",
-        description: "نام و درصد تخفیف از قیمت پایه؛ اختصاص در جزئیات کاربر",
+        description: "تخفیف از قیمت پایه، زیردسته‌های مشمول، اختصاص در جزئیات کاربر",
         icon: WorkspacePremiumOutlined,
       },
       {

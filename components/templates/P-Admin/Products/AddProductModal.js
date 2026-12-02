@@ -156,7 +156,9 @@ function AddProductModal({ setIsAddProductModalShow }) {
     getValues,
     setValue,
     setError,
-  } = useForm({ defaultValues: { stock_sync_percent: 100 } });
+  } = useForm({
+    defaultValues: { stock_sync_percent: 100, customer_class_discount_eligible: true },
+  });
 
   const handleCodeContinue = async () => {
     const normalized = codeInput.trim();
@@ -226,6 +228,7 @@ function AddProductModal({ setIsAddProductModalShow }) {
       stock_sync_percent: data.stock_sync_percent,
       weight_kg: data.weight_kg,
       price_basis: data.price_basis ?? 1,
+      customer_class_discount_eligible: !!data.customer_class_discount_eligible,
       brand_id: data.brand_id || "",
     }).then(() => setIsLoading(false));
   };
@@ -703,6 +706,23 @@ function AddProductModal({ setIsAddProductModalShow }) {
                     <p className="text-xs text-gray-500">
                       هنگام همگام‌سازی از انبارها؛ پیش‌فرض ۱۰۰٪
                     </p>
+                  </div>
+
+                  <div className="space-y-2 col-span-2">
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="mt-1 shrink-0"
+                        {...register("customer_class_discount_eligible")}
+                        defaultChecked
+                      />
+                      <span>
+                        <span className="block text-sm font-bold">مشمول تخفیف کلاس مشتری</span>
+                        <span className="text-xs text-gray-500">
+                          پیش‌فرض فعال است؛ برای کالاهایی که نباید تخفیف کلاس (مثل عمده‌فروش) بگیرند، تیک را بردارید.
+                        </span>
+                      </span>
+                    </label>
                   </div>
 
                   <div className="space-y-2 col-span-2 md:col-span-1">

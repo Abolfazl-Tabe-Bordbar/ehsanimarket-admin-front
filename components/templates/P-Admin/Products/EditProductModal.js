@@ -78,6 +78,7 @@ function EditProductModal({
           stock_sync_percent: data.stock_sync_percent,
           weight_kg: data.weight_kg,
           price_basis: data.price_basis ?? 1,
+          customer_class_discount_eligible: !!data.customer_class_discount_eligible,
           brand_id:
             data.brand_id ||
             productData.brand_id ||
@@ -126,6 +127,10 @@ function EditProductModal({
       Math.round(Number(productData.weight_kg ?? 0) * 1000) / 1000
     );
     setValue("price_basis", Number(productData.price_basis) > 0 ? Number(productData.price_basis) : 1);
+    setValue(
+      "customer_class_discount_eligible",
+      productData.customer_class_discount_eligible !== false,
+    );
     setProductImages(productData.images_path);
     setProductDescription(productData.description);
 
@@ -574,6 +579,23 @@ function EditProductModal({
                 <p className="text-xs text-gray-500">
                   هنگام همگام‌سازی از انبارها؛ پیش‌فرض ۱۰۰٪ (مثلاً ۴۰ یعنی ۴۰٪ جمع انبارها)
                 </p>
+              </div>
+              <div className="space-y-2 col-span-2">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1 shrink-0"
+                    {...register("customer_class_discount_eligible")}
+                    defaultChecked={productData.customer_class_discount_eligible !== false}
+                  />
+                  <span>
+                    <span className="block text-sm font-bold">مشمول تخفیف کلاس مشتری</span>
+                    <span className="text-xs text-gray-500">
+                      اگر غیرفعال باشد، برای کاربران دارای کلاس مشتری (مثل عمده‌فروش) درصد تخفیف کلاس روی این
+                      محصول اعمال نمی‌شود؛ تخفیف جشنواره و قیمت ویژه محصول همچنان می‌تواند برقرار باشد.
+                    </span>
+                  </span>
+                </label>
               </div>
               <div className="space-y-2 col-span-2 md:col-span-1">
                 <label htmlFor="weight_kg" className="block text-sm font-bold">

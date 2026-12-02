@@ -15,7 +15,7 @@ async function page() {
   return (
     <AdminPageShell
       title="کلاس‌های مشتری"
-      description="تعریف سطح مشتری با درصد تخفیف از قیمت پایه محصول و اختصاص به کاربران در جزئیات هر کاربر"
+      description="تعریف سطح مشتری با درصد تخفیف، محدوده زیردسته‌های مشمول، و اختصاص به کاربران در جزئیات هر کاربر"
     >
       <CustomerClassesClient initialClasses={data?.body || []} />
     </AdminPageShell>
