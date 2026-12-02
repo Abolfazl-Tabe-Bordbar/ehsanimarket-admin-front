@@ -93,4 +93,7 @@ export const ACTIVITY_ACTION_LABELS = {
   "newsletter.subscriber.toggle": "تغییر وضعیت مشترک خبرنامه",
   "newsletter.subscriber.delete": "حذف مشترک خبرنامه",
   "newsletter.import": "ورود مشترکین خبرنامه",
+  "seller_app_release.create": "انتشار نسخهٔ اپ فروشنده",
+  "seller_app_release.activate": "فعال‌سازی نسخهٔ اپ فروشنده",
+  "seller_app_release.delete": "حذف نسخهٔ اپ فروشنده",
 };

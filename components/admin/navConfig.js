@@ -116,6 +116,15 @@ export const adminNavGroups = [
         permissions: ["sellers_manage"],
       },
       {
+        href: "/p-admin/sellers/app",
+        path: "/p-admin/sellers/app",
+        parentPath: "/p-admin/sellers",
+        label: "نسخهٔ اپ فروشنده",
+        description: "آپلود apk و بیلد ویندوز با ورژن‌بندی",
+        icon: StorefrontOutlined,
+        permissions: ["sellers_manage"],
+      },
+      {
         href: "/p-admin/shipping-rates",
         path: "/p-admin/shipping-rates",
         label: "هزینه پست",
