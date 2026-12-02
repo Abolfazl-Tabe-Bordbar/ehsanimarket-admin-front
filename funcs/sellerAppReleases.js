@@ -23,6 +23,8 @@ export const getSellerAppReleases = (platform) => {
   return request(`/seller-app-releases${q}`);
 };
 
+const SELLER_APP_UPLOAD_URL = "/api/upload/seller-app-release";
+
 export async function createSellerAppRelease({ platform, version_name, version_code, release_notes, package: file }) {
   try {
     const formData = new FormData();
@@ -32,13 +34,23 @@ export async function createSellerAppRelease({ platform, version_name, version_c
     if (release_notes) formData.append("release_notes", release_notes);
     formData.append("package", file);
 
-    const { data } = await axios.post(`${baseUrl}/seller-app-releases`, formData, { headers: authHeaders() });
+    const { data } = await axios.post(SELLER_APP_UPLOAD_URL, formData, {
+      withCredentials: true,
+      timeout: 10 * 60 * 1000,
+      maxBodyLength: Infinity,
+      maxContentLength: Infinity,
+    });
     if (data?.message) {
       TopRightToast.fire({ icon: data.status ? "success" : "error", title: data.message });
     }
     return data;
-  } catch {
-    TopRightToast.fire({ icon: "error", title: "خطایی رخ داده است. دوباره تلاش کنید" });
+  } catch (error) {
+    const status = error?.response?.status;
+    const msg =
+      status === 502 || status === 413
+        ? "آپلود ناموفق بود. پس از دیپلوی ادمین، در Dokploy برای دامنهٔ ادمین client_max_body_size (حداقل 100m) را تنظیم کنید."
+        : "خطایی رخ داده است. دوباره تلاش کنید";
+    TopRightToast.fire({ icon: "error", title: msg });
     return { status: false };
   }
 }

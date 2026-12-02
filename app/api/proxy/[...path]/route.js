@@ -1,6 +1,7 @@
 import { createApiProxy } from "@/lib/apiProxy";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 300;
 
 const handler = createApiProxy({
   prefix: "admins",
