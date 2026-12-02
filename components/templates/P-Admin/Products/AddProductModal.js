@@ -225,6 +225,7 @@ function AddProductModal({ setIsAddProductModalShow }) {
       count: data.count,
       stock_sync_percent: data.stock_sync_percent,
       weight_kg: data.weight_kg,
+      price_basis: data.price_basis ?? 1,
       brand_id: data.brand_id || "",
     }).then(() => setIsLoading(false));
   };
@@ -482,7 +483,7 @@ function AddProductModal({ setIsAddProductModalShow }) {
 
                   <div className="space-y-2 col-span-2 md:col-span-1">
                     <label htmlFor="price" className="block text-sm font-bold">
-                      قیمت محصول
+                      قیمت (برای هر مبنا)
                     </label>
                     <input
                       id="price"
@@ -495,6 +496,27 @@ function AddProductModal({ setIsAddProductModalShow }) {
                         قیمت محصول اجباری است
                       </p>
                     )}
+                  </div>
+                  <div className="space-y-2 col-span-2 md:col-span-1">
+                    <label htmlFor="price_basis" className="block text-sm font-bold">
+                      مبنای قیمت (تعداد)
+                    </label>
+                    <input
+                      id="price_basis"
+                      type="number"
+                      min={1}
+                      step={1}
+                      defaultValue={1}
+                      className="border rounded-full px-3 py-2 w-full text-sm text-gray-700 outline-gray-300 dir-ltr"
+                      {...register("price_basis", {
+                        required: true,
+                        min: 1,
+                        valueAsNumber: true,
+                      })}
+                    />
+                    <p className="text-xs text-gray-500">
+                      ۱ = قیمت هر عدد؛ ۱۰۰ = قیمت واردشده برای هر ۱۰۰ عدد (مثلاً قاشق)
+                    </p>
                   </div>
 
                   {getValues("features")?.map((feature, index) => (

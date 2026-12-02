@@ -77,6 +77,7 @@ function EditProductModal({
           count: data.count,
           stock_sync_percent: data.stock_sync_percent,
           weight_kg: data.weight_kg,
+          price_basis: data.price_basis ?? 1,
           brand_id:
             data.brand_id ||
             productData.brand_id ||
@@ -124,6 +125,7 @@ function EditProductModal({
       "weight_kg",
       Math.round(Number(productData.weight_kg ?? 0) * 1000) / 1000
     );
+    setValue("price_basis", Number(productData.price_basis) > 0 ? Number(productData.price_basis) : 1);
     setProductImages(productData.images_path);
     setProductDescription(productData.description);
 
@@ -330,6 +332,26 @@ function EditProductModal({
                     قیمت نهایی اجباری است
                   </p>
                 )}
+              </div>
+              <div className="space-y-2 col-span-2 md:col-span-1">
+                <label htmlFor="price_basis" className="block text-sm font-bold">
+                  مبنای قیمت (تعداد)
+                </label>
+                <input
+                  id="price_basis"
+                  type="number"
+                  min={1}
+                  step={1}
+                  className="border rounded-full px-3 py-2 w-full text-sm text-gray-700 outline-gray-300 dir-ltr"
+                  {...register("price_basis", {
+                    required: true,
+                    min: 1,
+                    valueAsNumber: true,
+                  })}
+                />
+                <p className="text-xs text-gray-500">
+                  ۱ = هر عدد؛ ۱۰۰ = قیمت بالا برای هر ۱۰۰ عدد
+                </p>
               </div>
               {getValues("features")?.map((feature, index) => (
                 <div

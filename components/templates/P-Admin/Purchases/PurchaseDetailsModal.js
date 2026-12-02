@@ -22,6 +22,7 @@ import {
 } from "./purchaseHelpers";
 import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
+import { formatOrderItemQuantityFa } from "@/funcs/priceBasisDisplay";
 
 function PurchaseDetails({
   setIsPurchaseDetailsModalShow,
@@ -182,18 +183,21 @@ function PurchaseDetails({
                       <h4 className="font-bold text-sm md:text-base text-brand-navy line-clamp-2">
                         {item.product_name}
                       </h4>
-                      <p className="text-xs md:text-sm text-gray-500">
-                        تعداد:{" "}
-                        <span className="font-bold text-gray-700">
-                          {item.count.toLocaleString("fa")}
-                        </span>
+                      <p className="text-xs md:text-sm text-gray-500 leading-6">
+                        {formatOrderItemQuantityFa(item)}
                       </p>
+                      {(item.price_basis || 1) > 1 ? (
+                        <p className="text-[11px] text-violet-800">
+                          قیمت هر مبنای {Number(item.price_basis).toLocaleString("fa")}:{" "}
+                          {Number(item.product_price).toLocaleString("fa")} تومان
+                        </p>
+                      ) : null}
                     </div>
                   </div>
                   <div className="text-sm whitespace-nowrap sm:text-left">
-                    <span className="text-gray-500">مبلغ:</span>{" "}
+                    <span className="text-gray-500">جمع خط:</span>{" "}
                     <span className="text-base md:text-lg font-bold text-brand-navy">
-                      {item.product_price.toLocaleString("fa")}
+                      {(item.total_price ?? item.product_price * item.count).toLocaleString("fa")}
                     </span>{" "}
                     <span className="text-xs text-gray-500">تومان</span>
                   </div>

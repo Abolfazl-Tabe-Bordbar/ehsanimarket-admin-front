@@ -317,6 +317,11 @@ function ProductBox(props) {
                 <span className="text-sm font-bold text-brand-navy">
                   {displayPrice.toLocaleString("fa-IR")} تومان
                 </span>
+                {Number(props?.price_basis) > 1 ? (
+                  <span className="text-[10px] text-violet-800 w-full">
+                    مبنا: هر {Number(props.price_basis).toLocaleString("fa-IR")} عدد
+                  </span>
+                ) : null}
               </div>
             </MetaItem>
             <MetaItem icon={TagOutlinedIcon} label="شناسه">
