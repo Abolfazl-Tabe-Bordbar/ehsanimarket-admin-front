@@ -55,15 +55,6 @@ export const adminNavGroups = [
         description: "آمار کلی و وضعیت سایت",
         icon: DashboardOutlinedIcon,
       },
-      {
-        href: "/p-admin/sellers/app",
-        path: "/p-admin/sellers/app",
-        parentPath: "/p-admin/dashboard",
-        label: "نسخهٔ اپ فروشنده",
-        description: "آپلود apk و بیلد ویندوز با ورژن‌بندی",
-        icon: StorefrontOutlined,
-        permissions: ["sellers_manage"],
-      },
     ],
   },
   {
