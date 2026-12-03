@@ -8,6 +8,7 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import LocalMallOutlinedIcon from "@mui/icons-material/LocalMallOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
+import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import CopyButton from "./CopyButton";
 import PurchaseProcessingDurationValue from "./PurchaseProcessingDurationValue";
 import {
@@ -33,6 +34,10 @@ function PurchaseDetails({
   const adminInternalMessage = getPurchaseAdminInternalMessage(purchaseInfo);
   const userMessage = getPurchaseUserMessage(purchaseInfo, status);
   const paymentRef = purchaseInfo?.payment?.ref_id;
+  const isCash = purchaseInfo?.payment_method === "cash";
+  const cashReceiptUrl = purchaseInfo?.cash_receipt_path
+    ? `${uploadUrl}/${purchaseInfo.cash_receipt_path}`
+    : null;
   const productsSubtotal = purchaseInfo.orderItems.reduce(
     (sum, item) => sum + Number(item.total_price || item.product_price * item.count),
     0
@@ -79,12 +84,32 @@ function PurchaseDetails({
                 </span>
               </div>
 
-              <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm">
-                <ReceiptLongOutlinedIcon sx={{ fontSize: 16 }} className="text-brand-blue" />
-                <span className="text-gray-600">شناسه پرداخت:</span>
-                <span className="font-bold text-brand-navy break-all">{paymentRef}</span>
-                <CopyButton value={paymentRef} label="شناسه پرداخت کپی شد" />
+              <div
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+                  isCash ? "border-amber-200 bg-amber-50/70" : "border-violet-100 bg-violet-50/60"
+                }`}
+              >
+                <PaymentsOutlinedIcon sx={{ fontSize: 16 }} className={isCash ? "text-amber-700" : "text-violet-600"} />
+                <span className="text-gray-600">نوع پرداخت:</span>
+                <span className="font-bold text-brand-navy">{isCash ? "نقد / کارت‌به‌کارت" : "درگاه آنلاین"}</span>
               </div>
+
+              {paymentRef ? (
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-blue-100 bg-blue-50/60 px-3 py-2 text-sm">
+                  <ReceiptLongOutlinedIcon sx={{ fontSize: 16 }} className="text-brand-blue" />
+                  <span className="text-gray-600">شناسه پرداخت:</span>
+                  <span className="font-bold text-brand-navy break-all">{paymentRef}</span>
+                  <CopyButton value={paymentRef} label="شناسه پرداخت کپی شد" />
+                </div>
+              ) : null}
+
+              {cashReceiptUrl ? (
+                <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2 text-sm">
+                  <a href={cashReceiptUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-blue hover:underline">
+                    دانلود / مشاهده رسید واریز نقدی
+                  </a>
+                </div>
+              ) : null}
 
               {reviewDate ? (
                 <div

@@ -1,6 +1,7 @@
 import React, { Suspense } from "react";
 import Link from "next/link";
 import PurchasesList from "./PurchasesList";
+import CashPendingReviews from "./CashPendingReviews";
 import PurchaseStatusTabs from "./PurchaseStatusTabs";
 import AdminPageShell from "@/components/admin/ui/AdminPageShell";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
@@ -64,6 +65,8 @@ function Main({ status, purchasesByStatus = {} }) {
       }
     >
       <PurchaseStatusTabs status={status} counts={tabCounts} />
+
+      <CashPendingReviews />
 
       <Suspense
         fallback={

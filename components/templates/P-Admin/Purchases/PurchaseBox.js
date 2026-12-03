@@ -116,6 +116,8 @@ function PurchaseBox({
   const userMessage = getPurchaseUserMessage(purchaseInfo, status);
   const fullName = `${purchaseInfo.user.first_name} ${purchaseInfo.user.last_name}`;
   const paymentRef = purchaseInfo?.payment?.ref_id;
+  const paymentTypeLabel =
+    purchaseInfo?.payment_method === "cash" ? "نقد / کارت‌به‌کارت" : "درگاه آنلاین";
   const reviewDate = getPurchaseReviewDate(purchaseInfo, status);
 
   return (
@@ -173,6 +175,7 @@ function PurchaseBox({
               value={`${purchaseInfo.total_price.toLocaleString("fa")} تومان`}
               highlight
             />
+            <MetaItem icon={PaymentsOutlinedIcon} label="نوع پرداخت" value={paymentTypeLabel} />
             {paymentRef ? (
               <MetaItem
                 icon={ReceiptLongOutlinedIcon}
