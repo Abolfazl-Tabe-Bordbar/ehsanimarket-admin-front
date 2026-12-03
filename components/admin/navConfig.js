@@ -37,6 +37,7 @@ import {
   WarehouseOutlined,
   SyncOutlined,
   HistoryOutlined,
+  CreditCardOutlined,
 } from "@mui/icons-material";
 
 // دسترسی‌های پشتیبانی؛ آیتم‌هایی که permissions دارند فقط برای مدیران دارای آن دسترسی نمایش داده می‌شوند
@@ -368,6 +369,14 @@ export const adminNavGroups = [
         label: "اطلاعات سایت",
         description: "تماس، شبکه‌ها و درباره ما",
         icon: SettingsOutlinedIcon,
+      },
+      {
+        href: "/p-admin/shop-bank-cards",
+        path: "/p-admin/shop-bank-cards",
+        label: "کارت‌های فروشگاه",
+        description: "شماره کارت، شبا و بانک برای واریز مشتری",
+        icon: CreditCardOutlined,
+        permissions: ["shop_bank_cards_manage", "site_settings_update"],
       },
       {
         href: "/p-admin/org-units",

@@ -22,7 +22,7 @@ const PERMISSION_GROUPS = {
 export function getPermissionGroupKey(name = "") {
   if (name.startsWith("discount_plans")) return "discount_plans";
   if (name.startsWith("festivals")) return "festivals";
-  if (name.startsWith("site_settings")) return "site_settings";
+  if (name.startsWith("site_settings") || name.startsWith("shop_bank_cards")) return "site_settings";
   if (name.startsWith("warehouses")) return "warehouses";
   if (name.startsWith("activity_log")) return "activity_log";
   if (
