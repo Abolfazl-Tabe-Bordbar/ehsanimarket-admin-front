@@ -376,7 +376,6 @@ export const adminNavGroups = [
         label: "کارت‌های فروشگاه",
         description: "شماره کارت، شبا و بانک برای واریز مشتری",
         icon: CreditCardOutlined,
-        permissions: ["shop_bank_cards_manage", "site_settings_update"],
       },
       {
         href: "/p-admin/org-units",
