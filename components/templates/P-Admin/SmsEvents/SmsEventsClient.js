@@ -24,6 +24,8 @@ const TAG_ORDER = [
   "admin_product_balance",
   "product_back_in_stock",
   "article_published",
+  "seller_payment_link",
+  "seller_cash_bank_cards",
 ];
 
 const FALLBACK_META = {

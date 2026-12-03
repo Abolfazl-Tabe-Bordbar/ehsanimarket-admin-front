@@ -125,6 +125,13 @@ function SystemNotifications({ systemMessages }) {
     sellerPaymentLinkMessage?.msg ||
       "fullname عزیز، سفارش orderId شما در احسانی مارکت به مبلغ totalPrice تومان ثبت شد.\nپرداخت:\npayUrl"
   );
+  const sellerCashBankCardsMessage = systemMessagesData.find(
+    (message) => message.tag === "seller_cash_bank_cards"
+  );
+  const [sellerCashBankCardsMessageValue, setSellerCashBankCardsMessageValue] = useState(
+    sellerCashBankCardsMessage?.msg ||
+      "fullname عزیز، سفارش orderId به مبلغ totalPrice تومان برای پرداخت نقدی/کارت‌به‌کارت ثبت شد.\ncardsBlock"
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const editSellerPaymentLinkMessage = () => {
@@ -147,6 +154,36 @@ function SystemNotifications({ systemMessages }) {
           msg: sellerPaymentLinkMessageValue,
         },
         sellerPaymentLinkMessage.id
+      ).then(() => {
+        setIsLoading(false);
+      });
+    }
+  };
+
+  const editSellerCashBankCardsMessage = () => {
+    if (!sellerCashBankCardsMessageValue.trim()) {
+      Swal.fire("توجه!", "وارد کردن پیام کارت‌های بانکی اجباری است", "warning");
+    } else if (!sellerCashBankCardsMessageValue.includes("cardsBlock")) {
+      Swal.fire(
+        "توجه!",
+        "متن پیام باید شامل cardsBlock باشد (جایگزین شماره کارت‌های فعال فروشگاه)",
+        "warning"
+      );
+    } else if (!sellerCashBankCardsMessage?.id) {
+      Swal.fire(
+        "توجه!",
+        "رکورد پیام در پایگاه داده یافت نشد. API را ری‌استارت کنید.",
+        "warning"
+      );
+    } else {
+      setIsLoading(true);
+      editSystemNotification(
+        {
+          tag: "seller_cash_bank_cards",
+          msg_id: "seller_cash_bank_cards",
+          msg: sellerCashBankCardsMessageValue,
+        },
+        sellerCashBankCardsMessage.id
       ).then(() => {
         setIsLoading(false);
       });
@@ -763,6 +800,56 @@ function SystemNotifications({ systemMessages }) {
                 type="button"
                 className="admin-btn-accent"
                 onClick={editSellerPaymentLinkMessage}
+              >
+                ذخیره
+              </button>
+            </div>
+          </div>
+
+          <div data-template-card className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5">
+            <h3 className="font-semibold text-base text-amber-800 mb-2">
+              ۱۱. کارت‌های بانکی — سفارش نقدی فروشنده
+            </h3>
+
+            <p className="text-sm text-gray-600 mb-3">
+              وقتی فروشنده در اپ، سفارش را با روش «نقد / کارت‌به‌کارت» ثبت می‌کند،
+              این پیام همراه شماره کارت‌های فعال فروشگاه برای مشتری ارسال می‌شود.
+              کارت‌ها از بخش «کارت‌های بانکی فروشگاه» خوانده می‌شوند.
+            </p>
+
+            <div className="text-xs bg-amber-100 text-amber-800 p-3 rounded-lg mb-3">
+              متغیرهای قابل استفاده (روی هر کدام کلیک کنید تا جای نشانگر در متن درج شود):
+              <ul className="list-disc list-inside mt-1">
+                <li>
+                  <VarChip name="fullname" /> : نام و نام خانوادگی مشتری
+                </li>
+                <li>
+                  <VarChip name="orderId" /> : شماره سفارش
+                </li>
+                <li>
+                  <VarChip name="totalPrice" /> : مبلغ قابل پرداخت (تومان)
+                </li>
+                <li>
+                  <VarChip name="cardsBlock" /> : لیست کارت‌های فعال (الزامی)
+                </li>
+                <li>
+                  <VarChip name="sellerName" /> : نام فروشنده
+                </li>
+              </ul>
+            </div>
+
+            <textarea
+              rows="5"
+              className="admin-input"
+              value={sellerCashBankCardsMessageValue}
+              onChange={(e) => setSellerCashBankCardsMessageValue(e.target.value)}
+            />
+
+            <div className="flex justify-end mt-4">
+              <button
+                type="button"
+                className="admin-btn-accent"
+                onClick={editSellerCashBankCardsMessage}
               >
                 ذخیره
               </button>
