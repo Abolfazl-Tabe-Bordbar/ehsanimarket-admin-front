@@ -332,9 +332,9 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
             </div>
           )}
 
-          <div className="p-5 sm:p-6 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 rounded-b-2xl">
+          <div className="p-5 sm:p-6 bg-gray-50/80 border-t border-gray-100">
             {!cards.length ? (
-              <p className="text-sm text-slate-400 text-center py-10">هنوز کارتی ثبت نشده است.</p>
+              <p className="text-sm text-gray-500 text-center py-10">هنوز کارتی ثبت نشده است.</p>
             ) : (
               <div className="flex gap-5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory">
                 {cards.map((row) => {

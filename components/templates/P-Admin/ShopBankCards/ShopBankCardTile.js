@@ -126,9 +126,9 @@ function ShopBankCardTile({ row, bank, onEdit, onDelete, onToggleActive }) {
         >
           {row.is_active ? "فعال" : "غیرفعال"}
         </button>
-        <p className="text-xs text-slate-400 truncate text-left" dir="rtl">
-          <span className="font-semibold text-slate-200">{row.account_holder}</span>
-          {row.label ? <span className="text-slate-500"> · {row.label}</span> : null}
+        <p className="text-xs text-gray-500 truncate text-left" dir="rtl">
+          <span className="font-semibold text-gray-800">{row.account_holder}</span>
+          {row.label ? <span className="text-gray-400"> · {row.label}</span> : null}
         </p>
       </div>
     </article>
