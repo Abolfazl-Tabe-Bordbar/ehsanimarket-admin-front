@@ -5,11 +5,11 @@ import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalance
 import getCookie from "@/funcs/cookies/getCookie";
 import getCashPendingReviews from "@/funcs/getCashPendingReviews";
 import confirmCashPayment from "@/funcs/confirmCashPayment";
-import rejectCashPayment from "@/funcs/rejectCashPayment";
 import getRejectionReasons from "@/funcs/getRejectionReasons";
 import { uploadUrl } from "@/data/variables";
 import { formatOrderItemQuantityFa } from "@/funcs/priceBasisDisplay";
 import Swal from "sweetalert2";
+import CashRejectPaymentModal from "./CashRejectPaymentModal";
 
 function notifyAdminStatusRefresh() {
   if (typeof window !== "undefined") {
@@ -22,6 +22,7 @@ export default function CashPendingReviews({ onConfirmed }) {
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
   const [rejectionReasons, setRejectionReasons] = useState([]);
+  const [rejectOrder, setRejectOrder] = useState(null);
 
   const load = () => {
     setLoading(true);
@@ -38,9 +39,9 @@ export default function CashPendingReviews({ onConfirmed }) {
     });
   }, []);
 
-  const reject = async (order) => {
+  const openRejectModal = (order) => {
     if (!rejectionReasons.length) {
-      await Swal.fire({
+      Swal.fire({
         icon: "warning",
         title: "دلیلی برای رد ثبت نشده",
         text: "ابتدا از بخش «دلایل رد خرید» حداقل یک دلیل تعریف کنید.",
@@ -48,56 +49,14 @@ export default function CashPendingReviews({ onConfirmed }) {
       });
       return;
     }
+    setRejectOrder(order);
+  };
 
-    const inputOptions = Object.fromEntries(
-      rejectionReasons.map((reason) => [
-        String(reason.id),
-        String(reason.admin_message || "").slice(0, 120),
-      ])
-    );
-
-    const picked = await Swal.fire({
-      icon: "warning",
-      title: "رد واریز نقدی",
-      html: `سفارش <strong>#${order.id}</strong> لغو می‌شود و موجودی برمی‌گردد.<br/>دلیل رد را انتخاب کنید:`,
-      input: "select",
-      inputOptions,
-      inputPlaceholder: "انتخاب دلیل",
-      showCancelButton: true,
-      confirmButtonText: "رد سفارش",
-      cancelButtonText: "انصراف",
-      confirmButtonColor: "#dc2626",
-      inputValidator: (value) => (!value ? "انتخاب دلیل الزامی است" : undefined),
-    });
-
-    if (!picked.isConfirmed || !picked.value) return;
-
-    const selected = rejectionReasons.find((r) => String(r.id) === String(picked.value));
-    const preview = selected?.user_message
-      ? `<p class="text-sm text-gray-600 mt-3 text-right">پیامک مشتری:<br/>${selected.user_message}</p>`
-      : "";
-
-    const sure = await Swal.fire({
-      icon: "question",
-      title: "تأیید رد؟",
-      html: preview,
-      showCancelButton: true,
-      confirmButtonText: "بله، رد شود",
-      cancelButtonText: "انصراف",
-      confirmButtonColor: "#dc2626",
-    });
-    if (!sure.isConfirmed) return;
-
-    setBusyId(order.id);
-    const res = await rejectCashPayment(getCookie("ramian-pakhsh-admin"), order.id, picked.value);
-    setBusyId(null);
-
-    if (res?.status) {
-      Swal.fire({ icon: "success", title: res.message || "رد شد", timer: 2200, showConfirmButton: false });
-      load();
-      notifyAdminStatusRefresh();
-      onConfirmed?.();
-    }
+  const handleRejectSuccess = () => {
+    setRejectOrder(null);
+    load();
+    notifyAdminStatusRefresh();
+    onConfirmed?.();
   };
 
   const confirm = async (order) => {
@@ -223,7 +182,7 @@ export default function CashPendingReviews({ onConfirmed }) {
                 <button
                   type="button"
                   disabled={busyId === order.id}
-                  onClick={() => reject(order)}
+                  onClick={() => openRejectModal(order)}
                   className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
                 >
                   رد واریز
@@ -241,6 +200,15 @@ export default function CashPendingReviews({ onConfirmed }) {
           );
         })}
       </div>
+
+      {rejectOrder ? (
+        <CashRejectPaymentModal
+          order={rejectOrder}
+          rejectionReasons={rejectionReasons}
+          onClose={() => setRejectOrder(null)}
+          onSuccess={handleRejectSuccess}
+        />
+      ) : null}
     </div>
   );
 }
