@@ -5,6 +5,8 @@ import AccountBalanceWalletOutlinedIcon from "@mui/icons-material/AccountBalance
 import getCookie from "@/funcs/cookies/getCookie";
 import getCashPendingReviews from "@/funcs/getCashPendingReviews";
 import confirmCashPayment from "@/funcs/confirmCashPayment";
+import rejectCashPayment from "@/funcs/rejectCashPayment";
+import getRejectionReasons from "@/funcs/getRejectionReasons";
 import { uploadUrl } from "@/data/variables";
 import { formatOrderItemQuantityFa } from "@/funcs/priceBasisDisplay";
 import Swal from "sweetalert2";
@@ -19,6 +21,7 @@ export default function CashPendingReviews({ onConfirmed }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [rejectionReasons, setRejectionReasons] = useState([]);
 
   const load = () => {
     setLoading(true);
@@ -30,7 +33,72 @@ export default function CashPendingReviews({ onConfirmed }) {
 
   useEffect(() => {
     load();
+    getRejectionReasons(getCookie("ramian-pakhsh-admin")).then((res) => {
+      setRejectionReasons(res?.body || []);
+    });
   }, []);
+
+  const reject = async (order) => {
+    if (!rejectionReasons.length) {
+      await Swal.fire({
+        icon: "warning",
+        title: "دلیلی برای رد ثبت نشده",
+        text: "ابتدا از بخش «دلایل رد خرید» حداقل یک دلیل تعریف کنید.",
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
+
+    const inputOptions = Object.fromEntries(
+      rejectionReasons.map((reason) => [
+        String(reason.id),
+        String(reason.admin_message || "").slice(0, 120),
+      ])
+    );
+
+    const picked = await Swal.fire({
+      icon: "warning",
+      title: "رد واریز نقدی",
+      html: `سفارش <strong>#${order.id}</strong> لغو می‌شود و موجودی برمی‌گردد.<br/>دلیل رد را انتخاب کنید:`,
+      input: "select",
+      inputOptions,
+      inputPlaceholder: "انتخاب دلیل",
+      showCancelButton: true,
+      confirmButtonText: "رد سفارش",
+      cancelButtonText: "انصراف",
+      confirmButtonColor: "#dc2626",
+      inputValidator: (value) => (!value ? "انتخاب دلیل الزامی است" : undefined),
+    });
+
+    if (!picked.isConfirmed || !picked.value) return;
+
+    const selected = rejectionReasons.find((r) => String(r.id) === String(picked.value));
+    const preview = selected?.user_message
+      ? `<p class="text-sm text-gray-600 mt-3 text-right">پیامک مشتری:<br/>${selected.user_message}</p>`
+      : "";
+
+    const sure = await Swal.fire({
+      icon: "question",
+      title: "تأیید رد؟",
+      html: preview,
+      showCancelButton: true,
+      confirmButtonText: "بله، رد شود",
+      cancelButtonText: "انصراف",
+      confirmButtonColor: "#dc2626",
+    });
+    if (!sure.isConfirmed) return;
+
+    setBusyId(order.id);
+    const res = await rejectCashPayment(getCookie("ramian-pakhsh-admin"), order.id, picked.value);
+    setBusyId(null);
+
+    if (res?.status) {
+      Swal.fire({ icon: "success", title: res.message || "رد شد", timer: 2200, showConfirmButton: false });
+      load();
+      notifyAdminStatusRefresh();
+      onConfirmed?.();
+    }
+  };
 
   const confirm = async (order) => {
     const itemsHtml =
@@ -151,14 +219,24 @@ export default function CashPendingReviews({ onConfirmed }) {
                   </a>
                 ) : null}
               </div>
-              <button
-                type="button"
-                disabled={busyId === order.id}
-                onClick={() => confirm(order)}
-                className="shrink-0 self-stretch lg:self-auto rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
-              >
-                {busyId === order.id ? "..." : "تأیید پرداخت نقدی"}
-              </button>
+              <div className="flex flex-col sm:flex-row gap-2 shrink-0 w-full lg:w-auto">
+                <button
+                  type="button"
+                  disabled={busyId === order.id}
+                  onClick={() => reject(order)}
+                  className="rounded-xl border border-red-200 bg-white px-4 py-2 text-sm font-bold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                >
+                  رد واریز
+                </button>
+                <button
+                  type="button"
+                  disabled={busyId === order.id}
+                  onClick={() => confirm(order)}
+                  className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                >
+                  {busyId === order.id ? "..." : "تأیید پرداخت نقدی"}
+                </button>
+              </div>
             </div>
           );
         })}
