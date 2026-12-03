@@ -8,10 +8,8 @@ import saveShopBankCard from "@/funcs/saveShopBankCard";
 import deleteShopBankCard from "@/funcs/deleteShopBankCard";
 import CreditCardOutlinedIcon from "@mui/icons-material/CreditCardOutlined";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
-import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
+import ShopBankCardTile from "./ShopBankCardTile";
 
 const fa = (v) => Number(v || 0).toLocaleString("fa-IR");
 
@@ -38,11 +36,6 @@ function formatIbanInput(value) {
   return s.replace(/(.{4})/g, "$1 ").trim();
 }
 
-function copyText(text) {
-  if (!text) return;
-  navigator.clipboard?.writeText(text);
-}
-
 function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
   const [cards, setCards] = useState(initialCards);
   const [banks] = useState(initialBanks);
@@ -53,6 +46,7 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
   const [cardNumber, setCardNumber] = useState("");
   const [iban, setIban] = useState("");
   const [accountHolder, setAccountHolder] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
   const [label, setLabel] = useState("");
   const [sortOrder, setSortOrder] = useState("");
   const [isActive, setIsActive] = useState(true);
@@ -74,6 +68,7 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
     setCardNumber("");
     setIban("");
     setAccountHolder("");
+    setAccountNumber("");
     setLabel("");
     setSortOrder("");
     setIsActive(true);
@@ -92,6 +87,7 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
     setCardNumber(formatCardInput(row.card_number));
     setIban(formatIbanInput(row.iban));
     setAccountHolder(row.account_holder);
+    setAccountNumber(row.account_number || "");
     setLabel(row.label || "");
     setSortOrder(String(row.sort_order ?? ""));
     setIsActive(row.is_active !== false);
@@ -124,6 +120,7 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
       card_number: digitsOnly(cardNumber),
       iban: `IR${digitsOnly(iban.replace(/^IR/i, ""))}`,
       account_holder: accountHolder.trim(),
+      account_number: digitsOnly(accountNumber) || null,
       label: label.trim() || null,
       is_active: isActive,
     };
@@ -168,6 +165,7 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
         card_number: row.card_number,
         iban: row.iban,
         account_holder: row.account_holder,
+        account_number: row.account_number,
         label: row.label,
         is_active: !row.is_active,
         sort_order: row.sort_order,
@@ -274,6 +272,16 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
                   />
                 </div>
                 <div>
+                  <label className="text-sm text-gray-600 mb-1.5 block">شماره حساب (اختیاری)</label>
+                  <input
+                    className="admin-input dir-ltr text-left"
+                    value={accountNumber}
+                    onChange={(e) => setAccountNumber(digitsOnly(e.target.value).slice(0, 32))}
+                    placeholder="مثلاً 6040371..."
+                    inputMode="numeric"
+                  />
+                </div>
+                <div>
                   <label className="text-sm text-gray-600 mb-1.5 block">نام صاحب کارت / حساب</label>
                   <input
                     className="admin-input"
@@ -324,94 +332,25 @@ function ShopBankCardsClient({ initialCards = [], initialBanks = [] }) {
             </div>
           )}
 
-          <div className="p-5 sm:p-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="p-5 sm:p-6 bg-gradient-to-b from-slate-900 via-slate-900 to-slate-800 rounded-b-2xl">
             {!cards.length ? (
-              <p className="text-sm text-gray-500 col-span-full text-center py-8">
-                هنوز کارتی ثبت نشده است.
-              </p>
+              <p className="text-sm text-slate-400 text-center py-10">هنوز کارتی ثبت نشده است.</p>
             ) : (
-              cards.map((row) => {
-                const bank = row.bank || banksByCode.get(row.bank_code);
-                return (
-                  <article
-                    key={row.id}
-                    className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm flex flex-col gap-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <BankLogo bank={bank} size={44} />
-                        <div>
-                          <p className="font-semibold text-sm text-brand-navy">{bank?.name || row.bank_code}</p>
-                          {row.label ? <p className="text-xs text-gray-500">{row.label}</p> : null}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => toggleActive(row)}
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold shrink-0 ${
-                          row.is_active ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
-                        }`}
-                      >
-                        {row.is_active ? "فعال" : "غیرفعال"}
-                      </button>
-                    </div>
-                    <dl className="text-xs space-y-2 text-gray-700">
-                      <div>
-                        <dt className="text-gray-400">صاحب حساب</dt>
-                        <dd className="font-medium">{row.account_holder}</dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <dt className="text-gray-400">شماره کارت</dt>
-                          <dd className="dir-ltr text-left font-mono text-sm">{row.card_number_display}</dd>
-                        </div>
-                        <button
-                          type="button"
-                          className="text-gray-400 hover:text-brand-navy"
-                          onClick={() => copyText(row.card_number)}
-                          title="کپی"
-                        >
-                          <ContentCopyOutlinedIcon sx={{ fontSize: 16 }} />
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="min-w-0">
-                          <dt className="text-gray-400">شبا</dt>
-                          <dd className="dir-ltr text-left font-mono text-[11px] leading-relaxed break-all">
-                            {row.iban_display}
-                          </dd>
-                        </div>
-                        <button
-                          type="button"
-                          className="text-gray-400 hover:text-brand-navy shrink-0"
-                          onClick={() => copyText(row.iban)}
-                          title="کپی"
-                        >
-                          <ContentCopyOutlinedIcon sx={{ fontSize: 16 }} />
-                        </button>
-                      </div>
-                    </dl>
-                    <div className="flex justify-end gap-1.5 mt-auto pt-2 border-t border-gray-50">
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 rounded-lg border border-gray-200 px-2 py-1 text-xs"
-                        onClick={() => openEdit(row)}
-                      >
-                        <EditOutlinedIcon sx={{ fontSize: 14 }} />
-                        ویرایش
-                      </button>
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-200 text-red-600 px-2 py-1 text-xs"
-                        onClick={() => handleDelete(row)}
-                      >
-                        <DeleteOutlineOutlinedIcon sx={{ fontSize: 14 }} />
-                        حذف
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
+              <div className="flex gap-5 overflow-x-auto pb-2 pt-1 snap-x snap-mandatory">
+                {cards.map((row) => {
+                  const bank = row.bank || banksByCode.get(row.bank_code);
+                  return (
+                    <ShopBankCardTile
+                      key={row.id}
+                      row={row}
+                      bank={bank}
+                      onEdit={openEdit}
+                      onDelete={handleDelete}
+                      onToggleActive={toggleActive}
+                    />
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
