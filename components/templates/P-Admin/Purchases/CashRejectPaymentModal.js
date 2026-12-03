@@ -11,6 +11,7 @@ import getCookie from "@/funcs/cookies/getCookie";
 import rejectCashPayment from "@/funcs/rejectCashPayment";
 import Loader from "@/components/modules/Loader";
 import { TopRightToast } from "@/components/modules/Toast";
+import AdminModal from "@/components/admin/ui/AdminModal";
 
 export default function CashRejectPaymentModal({
   order,
@@ -54,24 +55,22 @@ export default function CashRejectPaymentModal({
   return (
     <>
       {isLoading ? <Loader /> : null}
-      <div className="admin-modal-overlay" onClick={onClose} role="presentation">
-        <div
-          className="admin-modal-panel !max-w-2xl !py-6 sm:!py-7"
-          onClick={(event) => event.stopPropagation()}
-          role="dialog"
-          aria-labelledby="cash-reject-title"
-          aria-modal="true"
+      <AdminModal
+        open
+        onClose={onClose}
+        panelClassName="!max-w-2xl"
+        ariaLabelledby="cash-reject-title"
+      >
+        <button
+          type="button"
+          className="admin-modal-close"
+          onClick={onClose}
+          aria-label="بستن"
         >
-          <button
-            type="button"
-            className="admin-modal-close"
-            onClick={onClose}
-            aria-label="بستن"
-          >
-            <CloseIcon fontSize="small" />
-          </button>
+          <CloseIcon fontSize="small" />
+        </button>
 
-          <div className="space-y-5 pr-2 sm:pr-8">
+        <div className="space-y-5 pr-2 sm:pr-10">
             <div className="flex items-start gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-100 text-red-600">
                 <BlockOutlinedIcon fontSize="small" />
@@ -215,8 +214,7 @@ export default function CashRejectPaymentModal({
               </button>
             </div>
           </div>
-        </div>
-      </div>
+      </AdminModal>
     </>
   );
 }

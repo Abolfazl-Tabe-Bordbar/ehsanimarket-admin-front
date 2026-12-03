@@ -380,11 +380,11 @@
   }
 
   .admin-modal-overlay {
-    @apply fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-brand-navy/40 backdrop-blur-[2px] p-4;
+    @apply fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto overscroll-contain bg-brand-navy/50 backdrop-blur-sm p-4 sm:p-6;
   }
 
   .admin-modal-panel {
-    @apply relative w-full max-w-[900px] rounded-2xl bg-white my-4 mx-auto px-5 sm:px-8 py-8 sm:py-10 shadow-2xl;
+    @apply relative w-full max-w-[900px] max-h-[min(92vh,920px)] overflow-y-auto rounded-2xl bg-white mx-auto px-5 sm:px-8 py-6 sm:py-8 shadow-2xl admin-scroll-y;
   }
 
   .admin-modal-close {
