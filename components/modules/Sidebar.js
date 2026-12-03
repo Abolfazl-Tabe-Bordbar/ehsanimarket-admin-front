@@ -18,9 +18,13 @@ function Sidebar() {
         setPermissions(Array.isArray(res?.permissions) ? res.permissions : []);
       });
     load();
-    // شمارنده تیکت‌ها و سفارش‌ها هر دقیقه به‌روز می‌شود
     const timer = setInterval(load, 60 * 1000);
-    return () => clearInterval(timer);
+    const onRefresh = () => load();
+    window.addEventListener("admin-status-refresh", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("admin-status-refresh", onRefresh);
+    };
   }, []);
 
   return (

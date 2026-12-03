@@ -6,7 +6,14 @@ import getCookie from "@/funcs/cookies/getCookie";
 import getCashPendingReviews from "@/funcs/getCashPendingReviews";
 import confirmCashPayment from "@/funcs/confirmCashPayment";
 import { uploadUrl } from "@/data/variables";
+import { formatOrderItemQuantityFa } from "@/funcs/priceBasisDisplay";
 import Swal from "sweetalert2";
+
+function notifyAdminStatusRefresh() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("admin-status-refresh"));
+  }
+}
 
 export default function CashPendingReviews({ onConfirmed }) {
   const [rows, setRows] = useState([]);
@@ -26,10 +33,20 @@ export default function CashPendingReviews({ onConfirmed }) {
   }, []);
 
   const confirm = async (order) => {
+    const itemsHtml =
+      Array.isArray(order.orderItems) && order.orderItems.length
+        ? `<ul style="text-align:right;margin:8px 0;padding-right:1rem;font-size:13px">${order.orderItems
+            .map(
+              (item) =>
+                `<li>${item.product_name} — ${Number(item.total_price || 0).toLocaleString("fa-IR")} تومان</li>`
+            )
+            .join("")}</ul>`
+        : "";
+
     const result = await Swal.fire({
       icon: "question",
       title: "تأیید واریز نقدی؟",
-      html: `سفارش <strong>#${order.id}</strong> برای <strong>${order.user?.first_name || ""} ${order.user?.last_name || ""}</strong><br/>مبلغ: ${Number(order.total_price || 0).toLocaleString("fa-IR")} تومان`,
+      html: `سفارش <strong>#${order.id}</strong> برای <strong>${order.user?.first_name || ""} ${order.user?.last_name || ""}</strong><br/>مبلغ: ${Number(order.total_price || 0).toLocaleString("fa-IR")} تومان${itemsHtml}`,
       showCancelButton: true,
       confirmButtonText: "تأیید پرداخت",
       cancelButtonText: "انصراف",
@@ -42,6 +59,7 @@ export default function CashPendingReviews({ onConfirmed }) {
     if (res?.status) {
       Swal.fire({ icon: "success", title: res.message || "تأیید شد", timer: 2000, showConfirmButton: false });
       load();
+      notifyAdminStatusRefresh();
       onConfirmed?.();
     }
   };
@@ -66,18 +84,69 @@ export default function CashPendingReviews({ onConfirmed }) {
         {rows.map((order) => {
           const receiptUrl = order.cash_receipt_path ? `${uploadUrl}/${order.cash_receipt_path}` : null;
           const seller = order.seller;
+          const items = Array.isArray(order.orderItems) ? order.orderItems : [];
+          const shipping = Number(order.shipping_cost || 0);
+          const itemsSubtotal = items.reduce(
+            (sum, item) => sum + Number(item.total_price || item.product_price * item.count || 0),
+            0
+          );
+
           return (
-            <div key={order.id} className="rounded-xl border border-white bg-white p-3 md:p-4 flex flex-col md:flex-row gap-3 md:items-center">
-              <div className="flex-1 space-y-1 text-sm">
+            <div
+              key={order.id}
+              className="rounded-xl border border-white bg-white p-3 md:p-4 flex flex-col lg:flex-row gap-4 lg:items-start"
+            >
+              <div className="flex-1 space-y-2 text-sm min-w-0">
                 <p className="font-bold text-brand-navy">
                   سفارش #{order.id} — {order.user?.first_name} {order.user?.last_name}
                 </p>
                 <p className="text-gray-600">
-                  مبلغ: {Number(order.total_price || 0).toLocaleString("fa-IR")} تومان
+                  جمع کل: {Number(order.total_price || 0).toLocaleString("fa-IR")} تومان
                   {seller ? ` • فروشنده: ${seller.first_name} ${seller.last_name}` : ""}
                 </p>
+                {items.length > 0 ? (
+                  <div className="rounded-lg border border-gray-100 bg-gray-50/80 p-3 space-y-2">
+                    <p className="text-xs font-bold text-gray-600">اقلام سفارش</p>
+                    <ul className="space-y-1.5">
+                      {items.map((item) => (
+                        <li
+                          key={item.id}
+                          className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs text-gray-800"
+                        >
+                          <span className="font-medium">
+                            {item.product_name}
+                            <span className="text-gray-500 font-normal mr-1">
+                              ({formatOrderItemQuantityFa(item)} ×{" "}
+                              {Number(item.product_price || 0).toLocaleString("fa-IR")} تومان)
+                            </span>
+                          </span>
+                          <span className="font-bold text-brand-navy shrink-0">
+                            {Number(item.total_price || 0).toLocaleString("fa-IR")} تومان
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="border-t border-gray-200 pt-2 space-y-0.5 text-xs text-gray-600">
+                      <div className="flex justify-between">
+                        <span>جمع کالا</span>
+                        <span>{itemsSubtotal.toLocaleString("fa-IR")} تومان</span>
+                      </div>
+                      {shipping > 0 ? (
+                        <div className="flex justify-between">
+                          <span>هزینه ارسال</span>
+                          <span>{shipping.toLocaleString("fa-IR")} تومان</span>
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : null}
                 {receiptUrl ? (
-                  <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="text-brand-blue font-bold hover:underline">
+                  <a
+                    href={receiptUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-brand-blue font-bold hover:underline"
+                  >
                     مشاهده رسید واریز
                   </a>
                 ) : null}
@@ -86,7 +155,7 @@ export default function CashPendingReviews({ onConfirmed }) {
                 type="button"
                 disabled={busyId === order.id}
                 onClick={() => confirm(order)}
-                className="shrink-0 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="shrink-0 self-stretch lg:self-auto rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
               >
                 {busyId === order.id ? "..." : "تأیید پرداخت نقدی"}
               </button>

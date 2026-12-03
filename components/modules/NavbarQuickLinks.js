@@ -44,7 +44,12 @@ function NavbarQuickLinks({ initial }) {
       });
     load();
     const timer = setInterval(load, 60 * 1000);
-    return () => clearInterval(timer);
+    const onRefresh = () => load();
+    window.addEventListener("admin-status-refresh", onRefresh);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("admin-status-refresh", onRefresh);
+    };
   }, [pathname]);
 
   const permissions = Array.isArray(info.permissions) ? info.permissions : [];
