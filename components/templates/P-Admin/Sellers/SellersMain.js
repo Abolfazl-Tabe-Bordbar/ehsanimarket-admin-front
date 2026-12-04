@@ -24,11 +24,21 @@ function formatDateTime(value) {
 }
 
 const ORDER_STATES = {
-  pending: { label: "در انتظار پرداخت", className: "bg-amber-50 text-amber-700 border-amber-200" },
-  paid: { label: "پرداخت‌شده", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
-  cancelled: { label: "لغو شده", className: "bg-gray-100 text-gray-500 border-gray-200" },
-  expired: { label: "منقضی", className: "bg-red-50 text-red-600 border-red-200" },
+  pending: { label: "در انتظار پرداخت", className: "bg-amber-50 text-amber-700 border-amber-200", outcome: "pending" },
+  paid: { label: "موفق", className: "bg-emerald-50 text-emerald-700 border-emerald-200", outcome: "success" },
+  cancelled: { label: "ناموفق — لغو شده", className: "bg-rose-50 text-rose-700 border-rose-200", outcome: "fail" },
+  expired: { label: "ناموفق — منقضی", className: "bg-red-50 text-red-600 border-red-200", outcome: "fail" },
 };
+
+function cancelReasonText(order) {
+  const fromReason = order?.cancel_reason?.message?.trim();
+  if (fromReason) return fromReason;
+  const message = String(order?.message || "").trim();
+  if (!message) return "—";
+  const sep = " — ";
+  const idx = message.lastIndexOf(sep);
+  return idx >= 0 ? message.slice(idx + sep.length) : message;
+}
 
 const ICON_BTN =
   "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 hover:bg-gray-50";
@@ -48,68 +58,121 @@ function Field({ label, hint, children }) {
 function SellerOrders({ seller, onClose }) {
   const [data, setData] = useState(null);
   const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState("all");
 
   useEffect(() => {
     setData(null);
-    getSellerOrders(seller.id, page).then((res) => setData(res?.status ? res : { data: [], error: res?.message }));
+    getSellerOrders(seller.id, page).then((res) => setData(res?.status ? res : { customers: [], data: [], error: res?.message }));
   }, [seller.id, page]);
+
+  const groups = data?.customers || [];
 
   return (
     <div className="admin-card !p-0 overflow-hidden">
-      <div className="flex items-center justify-between gap-3 border-b border-gray-100 p-5">
+      <div className="flex flex-col gap-3 border-b border-gray-100 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h3 className="text-base font-semibold text-brand-navy">
-            سفارش‌های {seller.first_name} {seller.last_name}
+            خریدهای {seller.first_name} {seller.last_name}
           </h3>
-          <p className="mt-0.5 text-xs text-gray-500">{data?.total !== undefined ? `${fa(data.total)} سفارش` : ""}</p>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {data?.total !== undefined ? `${fa(data.total)} سفارش · گروه‌بندی بر اساس مشتری` : ""}
+          </p>
         </div>
-        <button type="button" className="admin-btn-secondary inline-flex items-center gap-1" onClick={onClose}>
-          <CloseIcon sx={{ fontSize: 16 }} /> بستن
-        </button>
+        <div className="flex items-center gap-2">
+          {[
+            ["all", "همه"],
+            ["success", "موفق"],
+            ["fail", "ناموفق"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFilter(key)}
+              className={`rounded-full border px-3 py-1 text-xs font-bold ${
+                filter === key ? "border-brand-navy bg-brand-navy text-white" : "border-gray-200 bg-white text-gray-600"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+          <button type="button" className="admin-btn-secondary inline-flex items-center gap-1" onClick={onClose}>
+            <CloseIcon sx={{ fontSize: 16 }} /> بستن
+          </button>
+        </div>
       </div>
       {data === null ? (
         <p className="p-10 text-center text-sm text-gray-400">در حال بارگذاری...</p>
       ) : data.error ? (
         <p className="p-10 text-center text-sm text-red-500">{data.error}</p>
-      ) : !data.data.length ? (
+      ) : !groups.length ? (
         <p className="p-10 text-center text-sm text-gray-400">این فروشنده هنوز سفارشی ثبت نکرده است</p>
       ) : (
         <>
-          <div className="admin-table-wrap border-0 rounded-none shadow-none">
-            <table className="admin-table !min-w-[760px]">
-              <thead>
-                <tr>
-                  <th>شماره</th>
-                  <th>مشتری</th>
-                  <th>اقلام</th>
-                  <th>مبلغ</th>
-                  <th>وضعیت</th>
-                  <th>ثبت</th>
-                  <th>پرداخت</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.data.map((order) => {
-                  const state = ORDER_STATES[order.state] || ORDER_STATES.pending;
-                  return (
-                    <tr key={order.id}>
-                      <td className="font-medium">#{faId(order.id)}</td>
-                      <td>
-                        {order.customer ? `${order.customer.first_name} ${order.customer.last_name}` : "—"}
-                        <p className="text-[11px] text-gray-400" dir="ltr">{order.customer?.phone_number}</p>
-                      </td>
-                      <td>{fa(order.items_count)}</td>
-                      <td className="whitespace-nowrap">{toman(order.total_price)}</td>
-                      <td>
-                        <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${state.className}`}>{state.label}</span>
-                      </td>
-                      <td className="text-xs">{formatDateTime(order.createdAt)}</td>
-                      <td className="text-xs">{formatDateTime(order.paid_at)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div className="space-y-4 p-4 md:p-5">
+            {groups.map((group) => {
+              const orders = (group.orders || []).filter((order) => {
+                const outcome = (ORDER_STATES[order.state] || ORDER_STATES.pending).outcome;
+                if (filter === "success") return outcome === "success";
+                if (filter === "fail") return outcome === "fail";
+                return true;
+              });
+              if (!orders.length) return null;
+              const name = group.customer
+                ? `${group.customer.first_name || ""} ${group.customer.last_name || ""}`.trim() || "مشتری"
+                : "مشتری ناشناس";
+              return (
+                <div key={group.customer?.id || name} className="overflow-hidden rounded-2xl border border-gray-100 bg-white">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 bg-slate-50 px-4 py-3">
+                    <div>
+                      <p className="font-semibold text-brand-navy">{name}</p>
+                      <p className="text-[11px] text-gray-400" dir="ltr">{group.customer?.phone_number || "—"}</p>
+                    </div>
+                    <p className="text-xs text-gray-500">
+                      {fa(group.paid)} موفق
+                      {group.cancelled ? ` · ${fa(group.cancelled)} ناموفق` : ""}
+                      {group.pending ? ` · ${fa(group.pending)} در انتظار` : ""}
+                      {group.paid_amount ? ` · ${toman(group.paid_amount)}` : ""}
+                    </p>
+                  </div>
+                  <div className="admin-table-wrap border-0 rounded-none shadow-none">
+                    <table className="admin-table !min-w-[720px]">
+                      <thead>
+                        <tr>
+                          <th>شماره</th>
+                          <th>اقلام</th>
+                          <th>مبلغ</th>
+                          <th>نتیجه</th>
+                          <th>دلیل لغو</th>
+                          <th>ثبت</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {orders.map((order) => {
+                          const state = ORDER_STATES[order.state] || ORDER_STATES.pending;
+                          const failed = state.outcome === "fail";
+                          return (
+                            <tr key={order.id}>
+                              <td className="font-medium">#{faId(order.id)}</td>
+                              <td>{fa(order.items_count)}</td>
+                              <td className="whitespace-nowrap">{toman(order.total_price)}</td>
+                              <td>
+                                <span className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${state.className}`}>
+                                  {state.label}
+                                </span>
+                              </td>
+                              <td className="max-w-[220px] text-xs text-gray-600">
+                                {failed ? cancelReasonText(order) : "—"}
+                              </td>
+                              <td className="text-xs">{formatDateTime(order.createdAt)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              );
+            })}
           </div>
           {(page > 1 || data.has_more) && (
             <div className="flex justify-center gap-2 border-t border-gray-100 p-3">
@@ -321,7 +384,8 @@ function SellersMain() {
                     <td className="whitespace-nowrap">
                       <span className="font-medium text-gray-800">{toman(seller.stats.paid_amount)}</span>
                       <p className="text-[11px] text-gray-400">
-                        {fa(seller.stats.paid)} پرداخت‌شده
+                        {fa(seller.stats.paid)} موفق
+                        {seller.stats.cancelled ? ` · ${fa(seller.stats.cancelled)} ناموفق` : ""}
                         {seller.stats.pending ? ` · ${fa(seller.stats.pending)} در انتظار` : ""}
                       </p>
                     </td>
