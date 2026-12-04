@@ -38,6 +38,7 @@ import {
   SyncOutlined,
   HistoryOutlined,
   CreditCardOutlined,
+  CancelOutlined,
 } from "@mui/icons-material";
 
 // دسترسی‌های پشتیبانی؛ آیتم‌هایی که permissions دارند فقط برای مدیران دارای آن دسترسی نمایش داده می‌شوند
@@ -114,6 +115,15 @@ export const adminNavGroups = [
         label: "فروشندگان",
         description: "حساب‌های اپ فروشنده و سفارش‌های ثبت‌شده‌شان",
         icon: StorefrontOutlined,
+        permissions: ["sellers_manage"],
+      },
+      {
+        href: "/p-admin/seller-cancel-reasons",
+        path: "/p-admin/seller-cancel-reasons",
+        parentPath: "/p-admin/sellers",
+        label: "دلایل لغو سفارش",
+        description: "دلایل انتخابی فروشنده هنگام لغو سفارش پرداخت‌نشده",
+        icon: CancelOutlined,
         permissions: ["sellers_manage"],
       },
       {
