@@ -9,8 +9,7 @@ import editSellerCancelReason from "@/funcs/editSellerCancelReason";
 function ReasonFormPanel({
   mode = "add",
   reasonId,
-  defaultTitle = "",
-  defaultUserMessage = "",
+  defaultMessage = "",
   title,
   submitLabel,
   onClose,
@@ -24,17 +23,11 @@ function ReasonFormPanel({
     handleSubmit,
     reset,
   } = useForm({
-    defaultValues: {
-      title: defaultTitle,
-      user_message: defaultUserMessage,
-    },
+    defaultValues: { message: defaultMessage },
   });
 
   const onSubmit = (data) => {
-    const payload = {
-      title: data.title?.trim(),
-      user_message: data.user_message?.trim(),
-    };
+    const payload = { message: data.message?.trim() };
 
     setIsLoading(true);
     const request =
@@ -64,27 +57,17 @@ function ReasonFormPanel({
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
-            <label htmlFor={`seller-cancel-title-${reasonId || "new"}`} className="block text-sm font-bold">
-              عنوان در اپ فروشنده
-            </label>
-            <input
-              id={`seller-cancel-title-${reasonId || "new"}`}
-              className="admin-input w-full"
-              {...register("title", { required: "عنوان الزامی است", minLength: 2 })}
-            />
-            {errors.title ? <p className="text-xs text-red-600">{errors.title.message}</p> : null}
-          </div>
-          <div className="space-y-2">
-            <label htmlFor={`seller-cancel-user-${reasonId || "new"}`} className="block text-sm font-bold">
-              پیام ذخیره‌شده برای مشتری (روی سفارش)
+            <label htmlFor={`seller-cancel-message-${reasonId || "new"}`} className="block text-sm font-bold">
+              متن دلیل (همان را فروشنده در اپ انتخاب می‌کند)
             </label>
             <textarea
-              id={`seller-cancel-user-${reasonId || "new"}`}
+              id={`seller-cancel-message-${reasonId || "new"}`}
               rows={3}
               className="admin-input w-full"
-              {...register("user_message", { required: "پیام مشتری الزامی است", minLength: 2 })}
+              placeholder="مثلاً: مشتری منصرف شد"
+              {...register("message", { required: "متن دلیل الزامی است", minLength: 2 })}
             />
-            {errors.user_message ? <p className="text-xs text-red-600">{errors.user_message.message}</p> : null}
+            {errors.message ? <p className="text-xs text-red-600">{errors.message.message}</p> : null}
           </div>
           <div className="flex justify-end">
             <button type="submit" className="admin-btn-primary">

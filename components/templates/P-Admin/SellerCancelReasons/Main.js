@@ -6,7 +6,7 @@ function Main({ data }) {
   return (
     <AdminPageShell
       title="دلایل لغو سفارش (اپ فروشنده)"
-      description="فروشنده هنگام لغو سفارش پرداخت‌نشده باید یکی از این دلایل را انتخاب کند؛ پیام مشتری روی سفارش ذخیره می‌شود."
+      description="فروشنده هنگام لغو سفارش پرداخت‌نشده (قبل از نهایی شدن خرید) یکی از این دلایل را انتخاب می‌کند."
     >
       <SellerCancelReasonsClient data={data} />
     </AdminPageShell>
