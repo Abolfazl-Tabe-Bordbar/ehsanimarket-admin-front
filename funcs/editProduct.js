@@ -4,7 +4,7 @@ import getCookie from "./cookies/getCookie";
 import { TopRightToast } from "@/components/modules/Toast";
 import { appendVariantOptionsToFormData } from "./variantOptionsForm";
 
-async function editProduct(productData, productId) {
+async function editProduct(productData, productId, options = {}) {
   try {
     const formData = new FormData();
     formData.append("name", productData.name);
@@ -49,7 +49,11 @@ async function editProduct(productData, productId) {
     TopRightToast.fire({
       icon: data.status ? "success" : "error",
       title: data.message,
-    })
+    });
+    if (data.status && typeof options.onSuccess === "function") {
+      options.onSuccess(data);
+    }
+    return data;
   } catch (error) {
     TopRightToast.fire({
       icon: "error",

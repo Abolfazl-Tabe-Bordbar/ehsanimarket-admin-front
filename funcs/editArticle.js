@@ -4,7 +4,7 @@ import getCookie from "./cookies/getCookie";
 import { TopRightToast } from "@/components/modules/Toast";
 import Swal from "sweetalert2";
 
-async function editArticle(id, articleData) {
+async function editArticle(id, articleData, options = {}) {
   try {
     const formData = new FormData();
     Object.entries(articleData).forEach(([key, value]) => {
@@ -20,12 +20,17 @@ async function editArticle(id, articleData) {
     });
 
     if (data.status) {
-      Swal.fire({ icon: "success", title: data.message }).then(() =>
-        window.location.reload()
-      );
+      if (typeof options.onSuccess === "function") {
+        options.onSuccess(data);
+      } else {
+        Swal.fire({ icon: "success", title: data.message }).then(() =>
+          window.location.reload()
+        );
+      }
     } else {
       Swal.fire({ icon: "error", title: data.message });
     }
+    return data;
   } catch (error) {
     TopRightToast.fire({
       icon: "error",

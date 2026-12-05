@@ -332,7 +332,7 @@ function Main() {
     <AdminPageShell
       title="مقالات"
       description="انتشار و ویرایش مقالات"
-      actions={<AddArticleButton meta={meta} />}
+      actions={<AddArticleButton />}
     >
       <MetaManager meta={meta} onRefresh={refreshMeta} />
       <ArticlesList data={data} meta={meta} onRefresh={loadAll} />

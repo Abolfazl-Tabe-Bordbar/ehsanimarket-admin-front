@@ -2,6 +2,10 @@
 import { uploadUrl } from "@/data/variables";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AdminPageShell from "@/components/admin/ui/AdminPageShell";
+import Swal from "sweetalert2";
 
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import AddPhotoAlternateOutlinedIcon from "@mui/icons-material/AddPhotoAlternateOutlined";
@@ -22,7 +26,9 @@ function EditProductModal({
   setIsEditProductModalShow,
   productData,
   brands: initialBrands = [],
+  asPage = false,
 }) {
+  const router = useRouter();
   const [productImages, setProductImages] = useState([]);
   const [isProductImagesErrorShow, setIsProductImagesErrorShow] =
     useState(false);
@@ -91,10 +97,21 @@ function EditProductModal({
           design_options: designOptions,
         },
         productData.id,
-      ).then((res) => {
+        asPage
+          ? {
+              onSuccess: (data) => {
+                Swal.fire({ icon: "success", title: data.message }).then(() =>
+                  router.push("/p-admin/products")
+                );
+              },
+            }
+          : {}
+      ).then(() => {
         setIsLoading(false);
-        productData.getProductsHandler();
-        setIsEditProductModalShow(false);
+        if (!asPage) {
+          productData.getProductsHandler?.();
+          setIsEditProductModalShow?.(false);
+        }
       });
     } else {
       document.getElementById("editProductModal").scrollTo(0, 0);
@@ -181,22 +198,23 @@ function EditProductModal({
     setValue("subcategory", productData.senf?.id);
   }, [senfSubcategories]);
 
-  return (
-    <>
-      {isLoading && <Loader />}
-      <div className="fixed w-full h-[100vh] flex justify-center top-0 left-0 bg-black bg-opacity-30 z-50">
+  const formPanel = (
         <div
           id="editProductModal"
-          className="bg-white w-[900px] max-h-fit rounded-xl my-4 mx-2 p-5 pb-14 overflow-auto relative"
+          className={`bg-white rounded-xl overflow-auto relative ${
+            asPage ? "w-full max-w-5xl mx-auto p-4 md:p-6 pb-14" : "w-[900px] max-h-fit my-4 mx-2 p-5 pb-14"
+          }`}
         >
+          {!asPage ? (
           <div
             className="admin-modal-close"
-            onClick={() => setIsEditProductModalShow(false)}
+            onClick={() => setIsEditProductModalShow?.(false)}
           >
             <span>
               <CloseIcon />
             </span>
           </div>
+          ) : null}
           <div>
             <div>
               <label
@@ -716,7 +734,27 @@ function EditProductModal({
             </form>
           </div>
         </div>
-      </div>
+  );
+
+  return (
+    <>
+      {isLoading && <Loader />}
+      {asPage ? (
+        <AdminPageShell
+          title={`ویرایش محصول: ${productData.name || ""}`}
+          actions={
+            <Link href="/p-admin/products" className="admin-btn-secondary">
+              بازگشت به لیست
+            </Link>
+          }
+        >
+          {formPanel}
+        </AdminPageShell>
+      ) : (
+        <div className="fixed w-full h-[100vh] flex justify-center top-0 left-0 bg-black bg-opacity-30 z-50">
+          {formPanel}
+        </div>
+      )}
     </>
   );
 }

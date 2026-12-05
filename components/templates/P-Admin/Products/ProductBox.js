@@ -12,7 +12,7 @@ import CategoryOutlinedIcon from "@mui/icons-material/CategoryOutlined";
 import LocalOfferOutlinedIcon from "@mui/icons-material/LocalOfferOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
-import EditProductModal from "./EditProductModal";
+import Link from "next/link";
 import ProductCommentsModal from "./ProductCommentsModal";
 import Link from "next/link";
 import Loader from "@/components/modules/Loader";
@@ -52,7 +52,6 @@ function MetaItem({ icon: Icon, label, value, highlight = false, children = null
 }
 
 function ProductBox(props) {
-  const [isEditProductModalShow, setIsEditProductModalShow] = useState(false);
   const [isCommentsModalShow, setIsCommentsModalShow] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [stockCount, setStockCount] = useState(Number(props.count || 0));
@@ -231,13 +230,6 @@ function ProductBox(props) {
     <div className="space-y-3">
       {(isLoading || kcoInquiryBusy || kcoApplyBusy || kcoSyncCheckBusy || isProductCodeSaving) && (
         <Loader />
-      )}
-      {isEditProductModalShow && (
-        <EditProductModal
-          setIsEditProductModalShow={setIsEditProductModalShow}
-          productData={props}
-          brands={props.brands || []}
-        />
       )}
       {isCommentsModalShow && (
         <ProductCommentsModal
@@ -510,14 +502,13 @@ function ProductBox(props) {
                   </span>
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => setIsEditProductModalShow(true)}
+              <Link
+                href={`/p-admin/products/${props.id}/edit`}
                 className="admin-action-edit"
               >
                 ویرایش
                 <BorderColorOutlinedIcon sx={{ fontSize: 16 }} />
-              </button>
+              </Link>
               {discountPercent > 0 ? (
                 <button
                   type="button"

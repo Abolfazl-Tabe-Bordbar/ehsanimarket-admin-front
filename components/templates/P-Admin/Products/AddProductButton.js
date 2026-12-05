@@ -1,27 +1,20 @@
 "use client";
 import React, { useState } from "react";
-import AddProductModal from "./AddProductModal";
+import Link from "next/link";
 import ExelOutputModal from "./ExelOutputModal";
 
 function AddProductButton({ excelImportOpen = false, onToggleExcelImport }) {
-  const [isAddProductModalShow, setIsAddProductModalShow] = useState(false);
   const [isExelOutputModalShow, setIsExelOutputModalShow] = useState(false);
 
   return (
     <>
-      {isAddProductModalShow && (
-        <AddProductModal setIsAddProductModalShow={setIsAddProductModalShow} />
-      )}
       {isExelOutputModalShow && (
         <ExelOutputModal setIsExelOutputModalShow={setIsExelOutputModalShow} />
       )}
       <div className="flex flex-wrap gap-2">
-        <button
-          className="admin-btn-primary"
-          onClick={() => setIsAddProductModalShow(true)}
-        >
+        <Link href="/p-admin/products/new" className="admin-btn-primary">
           ایجاد محصول جدید
-        </button>
+        </Link>
         <button
           className="admin-btn-success"
           onClick={() => setIsExelOutputModalShow(true)}

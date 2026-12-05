@@ -5,7 +5,7 @@ import { TopRightToast } from "@/components/modules/Toast";
 import { appendVariantOptionsToFormData } from "./variantOptionsForm";
 import Swal from "sweetalert2";
 
-async function createProduct(productData) {
+async function createProduct(productData, options = {}) {
   try {
     const formData = new FormData();
     formData.append("name", productData.name);
@@ -40,22 +40,28 @@ async function createProduct(productData) {
     });
 
     if (data.status) {
-      Swal.fire({
-        icon: "success",
-        title: data.message,
-      }).then(() => window.location.reload());
+      if (typeof options.onSuccess === "function") {
+        options.onSuccess(data);
+      } else {
+        Swal.fire({
+          icon: "success",
+          title: data.message,
+        }).then(() => window.location.reload());
+      }
     } else {
       Swal.fire({
         icon: "error",
         title: data.message,
       });
     }
+    return data;
   } catch (error) {
     TopRightToast.fire({
       icon: "error",
       title: "خطایی رخ داده است. دوباره تلاش کنید",
     });
   }
+  return null;
 }
 
 export default createProduct;

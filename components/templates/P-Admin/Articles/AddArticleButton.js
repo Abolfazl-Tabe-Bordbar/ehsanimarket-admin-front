@@ -1,27 +1,11 @@
 "use client";
+import Link from "next/link";
 
-import React, { useState } from "react";
-import AddArticleModal from "./AddArticleModal";
-
-function AddArticleButton({ meta }) {
-  const [isAddArticleModalShow, setIsAddArticleModalShow] = useState(false);
-
+function AddArticleButton() {
   return (
-    <>
-      {isAddArticleModalShow && (
-        <AddArticleModal
-          setIsAddArticleModalShow={setIsAddArticleModalShow}
-          meta={meta}
-        />
-      )}
-      <button
-        type="button"
-        onClick={() => setIsAddArticleModalShow(true)}
-        className="bg-[#CA8549] text-white rounded-full px-6 py-2 text-sm font-bold"
-      >
-        افزودن مقاله
-      </button>
-    </>
+    <Link href="/p-admin/articles/new" className="admin-btn-primary">
+      افزودن مقاله
+    </Link>
   );
 }
 

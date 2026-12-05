@@ -1,8 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import CloseIcon from "@mui/icons-material/Close";
 import Loader from "@/components/modules/Loader";
+import AdminPageShell from "@/components/admin/ui/AdminPageShell";
+import Swal from "sweetalert2";
 import ArticleEditor from "@/components/modules/ArticleEditor";
 import editArticle from "@/funcs/editArticle";
 import { uploadUrl } from "@/data/variables";
@@ -14,7 +18,8 @@ function formatPublishedDate(date) {
   return date.toISOString().slice(0, 10);
 }
 
-function EditArticleModal({ setIsEditArticleModalShow, articleData, meta }) {
+function EditArticleModal({ setIsEditArticleModalShow, articleData, meta, asPage = false }) {
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const [content, setContent] = useState(articleData.content || "");
   const [cover, setCover] = useState(null);
@@ -55,25 +60,35 @@ function EditArticleModal({ setIsEditArticleModalShow, articleData, meta }) {
       featured: articleData.featured || false,
       is_published: publishStatus === "published",
       cover,
-    }).then(() => setIsLoading(false));
+    }, asPage
+      ? {
+          onSuccess: (data) => {
+            Swal.fire({ icon: "success", title: data.message }).then(() =>
+              router.push("/p-admin/articles")
+            );
+          },
+        }
+      : {}
+    ).then(() => setIsLoading(false));
   };
 
-  return (
-    <>
-      {isLoading && <Loader />}
-      <div className="admin-modal-overlay">
-        <div className="admin-modal-panel max-w-[980px] !px-5 sm:!px-8">
+  const formPanel = (
+        <div className={asPage ? "w-full max-w-4xl mx-auto" : "admin-modal-panel max-w-[980px] !px-5 sm:!px-8"}>
+          {!asPage ? (
           <button
             type="button"
             className="admin-modal-close"
-            onClick={() => setIsEditArticleModalShow(false)}
+            onClick={() => setIsEditArticleModalShow?.(false)}
           >
             <CloseIcon />
           </button>
+          ) : null}
 
+          {!asPage ? (
           <h2 className="text-lg md:text-xl font-bold text-brand-navy mb-6">
             ویرایش مقاله
           </h2>
+          ) : null}
 
           <form onSubmit={onSubmit} className="space-y-6">
             <ArticleCoverField
@@ -220,7 +235,25 @@ function EditArticleModal({ setIsEditArticleModalShow, articleData, meta }) {
             </button>
           </form>
         </div>
-      </div>
+  );
+
+  return (
+    <>
+      {isLoading && <Loader />}
+      {asPage ? (
+        <AdminPageShell
+          title={`ویرایش مقاله: ${articleData.title || ""}`}
+          actions={
+            <Link href="/p-admin/articles" className="admin-btn-secondary">
+              بازگشت به لیست
+            </Link>
+          }
+        >
+          {formPanel}
+        </AdminPageShell>
+      ) : (
+        <div className="admin-modal-overlay">{formPanel}</div>
+      )}
     </>
   );
 }

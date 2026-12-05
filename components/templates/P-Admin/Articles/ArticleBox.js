@@ -7,12 +7,11 @@ import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import Loader from "@/components/modules/Loader";
 import deleteArticle from "@/funcs/deleteArticle";
-import EditArticleModal from "./EditArticleModal";
+import Link from "next/link";
 import ArticleCommentsModal from "./ArticleCommentsModal";
 import { siteUrl, uploadUrl } from "@/data/variables";
 
 function ArticleBox({ meta, getArticlesHandler, pendingCommentsCount = 0, ...article }) {
-  const [isEditModalShow, setIsEditModalShow] = useState(false);
   const [isCommentsModalShow, setIsCommentsModalShow] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -25,13 +24,6 @@ function ArticleBox({ meta, getArticlesHandler, pendingCommentsCount = 0, ...art
   return (
     <div>
       {isLoading && <Loader />}
-      {isEditModalShow && (
-        <EditArticleModal
-          setIsEditArticleModalShow={setIsEditModalShow}
-          articleData={article}
-          meta={meta}
-        />
-      )}
       {isCommentsModalShow && (
         <ArticleCommentsModal
           article={article}
@@ -86,13 +78,12 @@ function ArticleBox({ meta, getArticlesHandler, pendingCommentsCount = 0, ...art
               </span>
             )}
           </button>
-          <button
-            type="button"
-            className="text-[#004B8F] flex items-center gap-1"
-            onClick={() => setIsEditModalShow(true)}
+          <Link
+            href={`/p-admin/articles/${article.id}/edit`}
+            className="text-[#004B8F] flex items-center gap-1 hover:underline"
           >
             ویرایش <BorderColorOutlinedIcon fontSize="small" />
-          </button>
+          </Link>
           <button
             type="button"
             className="text-[#F51313] flex items-center gap-1"

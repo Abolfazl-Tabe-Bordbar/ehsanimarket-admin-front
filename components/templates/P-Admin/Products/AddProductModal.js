@@ -1,6 +1,10 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
+import AdminPageShell from "@/components/admin/ui/AdminPageShell";
+import Swal from "sweetalert2";
 import CloseIcon from "@mui/icons-material/Close";
 import AddPhotoAlternateOutlinedIcon from "@mui/icons-material/AddPhotoAlternateOutlined";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
@@ -125,7 +129,8 @@ function KcoLookupBanner({ info, onPickCount }) {
   );
 }
 
-function AddProductModal({ setIsAddProductModalShow }) {
+function AddProductModal({ setIsAddProductModalShow, asPage = false }) {
+  const router = useRouter();
   const [step, setStep] = useState(1);
   const [confirmedProductCode, setConfirmedProductCode] = useState("");
   const [codeInput, setCodeInput] = useState("");
@@ -235,7 +240,16 @@ function AddProductModal({ setIsAddProductModalShow }) {
       brand_id: data.brand_id || "",
       color_options: colorOptions,
       design_options: designOptions,
-    }).then(() => setIsLoading(false));
+    }, asPage
+      ? {
+          onSuccess: (data) => {
+            Swal.fire({ icon: "success", title: data.message }).then(() =>
+              router.push("/p-admin/products")
+            );
+          },
+        }
+      : {}
+    ).then(() => setIsLoading(false));
   };
 
   const onInvalid = () => {
@@ -272,25 +286,30 @@ function AddProductModal({ setIsAddProductModalShow }) {
     });
   }, [step]);
 
-  return (
-    <>
-      {(isLoading || isCheckingCode) && <Loader />}
-      <div className="admin-modal-overlay">
-        <div className="flex min-h-full items-center justify-center p-4">
+  const pageTitle = step === 1 ? "ایجاد محصول — کد کالا" : "ایجاد محصول جدید";
+  const panelClassName = asPage
+    ? step === 1
+      ? "max-w-lg mx-auto w-full"
+      : "w-full max-w-5xl mx-auto"
+    : step === 1
+      ? "w-[340px] max-w-[92vw] h-fit p-4 pb-4"
+      : "w-[900px] max-w-[95vw] max-h-[90vh] overflow-auto p-5 pb-14";
+
+  const formPanel = (
         <div
           id="addProductModal"
-          className={`bg-white rounded-xl mx-2 relative shrink-0 ${
-            step === 1
-              ? "w-[340px] max-w-[92vw] h-fit p-4 pb-4"
-              : "w-[900px] max-w-[95vw] max-h-[90vh] overflow-auto p-5 pb-14"
+          className={`bg-white rounded-xl relative shrink-0 ${panelClassName} ${
+            asPage ? "p-4 md:p-6 pb-12" : "mx-2"
           }`}
         >
+          {!asPage ? (
           <div
             className="admin-modal-close"
-            onClick={() => setIsAddProductModalShow(false)}
+            onClick={() => setIsAddProductModalShow?.(false)}
           >
             <CloseIcon />
           </div>
+          ) : null}
 
           {step === 1 ? (
             <div className="pt-6 px-1">
@@ -837,8 +856,29 @@ function AddProductModal({ setIsAddProductModalShow }) {
             </>
           )}
         </div>
+  );
+
+  return (
+    <>
+      {(isLoading || isCheckingCode) && <Loader />}
+      {asPage ? (
+        <AdminPageShell
+          title={pageTitle}
+          actions={
+            <Link href="/p-admin/products" className="admin-btn-secondary">
+              بازگشت به لیست
+            </Link>
+          }
+        >
+          {formPanel}
+        </AdminPageShell>
+      ) : (
+        <div className="admin-modal-overlay">
+          <div className="flex min-h-full items-center justify-center p-4">
+            {formPanel}
+          </div>
         </div>
-      </div>
+      )}
     </>
   );
 }
