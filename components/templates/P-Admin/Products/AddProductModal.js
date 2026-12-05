@@ -20,7 +20,9 @@ import Loader from "@/components/modules/Loader";
 import getSenfSubcategories from "@/funcs/getSenfSubcategories";
 import getBrands from "@/funcs/getBrands";
 import TiptapEditor from "@/components/modules/TiptapEditor";
-import ProductVariantOptionsEditor from "@/components/modules/ProductVariantOptionsEditor";
+import ProductVariantOptionsEditor, {
+  validateVariantOptionsList,
+} from "@/components/modules/ProductVariantOptionsEditor";
 import { uploadUrl, siteUrl } from "@/data/variables";
 
 function DuplicateProductCard({ product }) {
@@ -219,6 +221,17 @@ function AddProductModal({ setIsAddProductModalShow, asPage = false }) {
   const onSubmit = (data) => {
     if (!validateExtraFields()) {
       document.getElementById("addProductModal")?.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+
+    const colorCheck = validateVariantOptionsList(colorOptions, "رنگ‌ها");
+    if (!colorCheck.ok) {
+      Swal.fire({ icon: "warning", title: colorCheck.message });
+      return;
+    }
+    const designCheck = validateVariantOptionsList(designOptions, "طرح‌ها");
+    if (!designCheck.ok) {
+      Swal.fire({ icon: "warning", title: designCheck.message });
       return;
     }
 

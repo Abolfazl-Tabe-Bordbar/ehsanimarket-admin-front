@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useId, useState } from "react";
 import { uploadUrl } from "@/data/variables";
 
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
@@ -17,12 +18,27 @@ function normalizeRows(items) {
     if (typeof item === "string") {
       return { name: item, image: null, newFile: null };
     }
-  return {
+    return {
       name: String(item?.name ?? "").trim(),
       image: item?.image ? String(item.image) : null,
-      newFile: null,
+      newFile: item?.newFile instanceof File ? item.newFile : null,
     };
   });
+}
+
+export function validateVariantOptionsList(items, fieldLabel) {
+  for (const row of normalizeRows(items)) {
+    const name = String(row.name || "").trim();
+    const hasNewImage = row.newFile instanceof File;
+    const hasStoredImage = Boolean(row.image);
+    if ((hasNewImage || hasStoredImage) && !name) {
+      return {
+        ok: false,
+        message: `برای «${fieldLabel}»، بعد از انتخاب تصویر حتماً نام گزینه را وارد کنید.`,
+      };
+    }
+  }
+  return { ok: true };
 }
 
 export function buildVariantOptionsPayload(items) {
@@ -42,6 +58,51 @@ export function buildVariantOptionsPayload(items) {
     payload.push(entry);
   }
   return { payload, files };
+}
+
+function VariantImagePicker({ row, onPick }) {
+  const inputId = useId();
+  const [blobUrl, setBlobUrl] = useState(null);
+
+  useEffect(() => {
+    if (!row.newFile) {
+      setBlobUrl(null);
+      return undefined;
+    }
+    const url = URL.createObjectURL(row.newFile);
+    setBlobUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [row.newFile]);
+
+  const src = blobUrl || (row.image ? `${uploadUrl}/products/${row.image}` : null);
+
+  return (
+  <div className="relative shrink-0 w-14 h-14 rounded-xl border border-dashed border-gray-300 overflow-hidden bg-gray-50 hover:border-[#004B8F]">
+      {src ? (
+        <img
+          src={src}
+          alt=""
+          className="w-full h-full object-contain pointer-events-none"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <AddPhotoAlternateOutlinedIcon className="text-gray-400" fontSize="small" />
+        </div>
+      )}
+      <input
+        id={inputId}
+        type="file"
+        accept="image/*"
+        title="انتخاب تصویر"
+        className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) onPick(file);
+          e.target.value = "";
+        }}
+      />
+    </div>
+  );
 }
 
 /**
@@ -70,12 +131,6 @@ export default function ProductVariantOptionsEditor({
     onChange([...list, emptyRow()]);
   };
 
-  const previewSrc = (row) => {
-    if (row.newFile) return URL.createObjectURL(row.newFile);
-    if (row.image) return `${uploadUrl}/products/${row.image}`;
-    return null;
-  };
-
   return (
     <div className="space-y-2 col-span-2">
       <div>
@@ -83,26 +138,13 @@ export default function ProductVariantOptionsEditor({
         {hint ? <p className="text-xs text-gray-500 mt-0.5">{hint}</p> : null}
       </div>
       {list.map((row, index) => {
-        const src = previewSrc(row);
+        const hasPreview = Boolean(row.newFile || row.image);
         return (
           <div key={index} className="flex gap-2 items-center flex-wrap">
-            <label className="relative shrink-0 cursor-pointer w-14 h-14 rounded-xl border border-dashed border-gray-300 flex items-center justify-center overflow-hidden bg-gray-50 hover:border-[#004B8F]">
-              {src ? (
-                <img src={src} alt="" className="w-full h-full object-contain" />
-              ) : (
-                <AddPhotoAlternateOutlinedIcon className="text-gray-400" fontSize="small" />
-              )}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/gif"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) updateAt(index, { newFile: file, image: null });
-                  e.target.value = "";
-                }}
-              />
-            </label>
+            <VariantImagePicker
+              row={row}
+              onPick={(file) => updateAt(index, { newFile: file, image: null })}
+            />
             <input
               type="text"
               value={row.name}
@@ -110,7 +152,7 @@ export default function ProductVariantOptionsEditor({
               className="border rounded-full px-3 py-2 flex-1 min-w-[120px] text-sm text-gray-700 outline-gray-300"
               onChange={(e) => updateAt(index, { name: e.target.value })}
             />
-            {src ? (
+            {hasPreview ? (
               <button
                 type="button"
                 className="text-xs text-gray-500 underline shrink-0"

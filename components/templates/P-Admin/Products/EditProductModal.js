@@ -14,7 +14,9 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import KeyboardArrowDownOutlinedIcon from "@mui/icons-material/KeyboardArrowDownOutlined";
 import Loader from "@/components/modules/Loader";
 import TiptapEditor from "@/components/modules/TiptapEditor";
-import ProductVariantOptionsEditor from "@/components/modules/ProductVariantOptionsEditor";
+import ProductVariantOptionsEditor, {
+  validateVariantOptionsList,
+} from "@/components/modules/ProductVariantOptionsEditor";
 import editProduct from "@/funcs/editProduct";
 import getAsnaf from "@/funcs/getAsnaf";
 import getCookie from "@/funcs/cookies/getCookie";
@@ -71,6 +73,17 @@ function EditProductModal({
       brand_id: data.brand_id || "",
     });
     if (productImages.length && productDescription?.length >= 8) {
+      const colorCheck = validateVariantOptionsList(colorOptions, "رنگ‌ها");
+      if (!colorCheck.ok) {
+        Swal.fire({ icon: "warning", title: colorCheck.message });
+        return;
+      }
+      const designCheck = validateVariantOptionsList(designOptions, "طرح‌ها");
+      if (!designCheck.ok) {
+        Swal.fire({ icon: "warning", title: designCheck.message });
+        return;
+      }
+
       setIsLoading(true);
       editProduct(
         {
