@@ -2,6 +2,7 @@ import axios from "axios";
 import { baseUrl } from "@/data/variables";
 import getCookie from "./cookies/getCookie";
 import { TopRightToast } from "@/components/modules/Toast";
+import { appendVariantOptionsToFormData } from "./variantOptionsForm";
 import Swal from "sweetalert2";
 
 async function createProduct(productData) {
@@ -12,6 +13,10 @@ async function createProduct(productData) {
     formData.append("price", productData.price);
     formData.append("description", productData.description);
     formData.append("features", JSON.stringify(productData.features));
+    appendVariantOptionsToFormData(formData, {
+      colorOptions: productData.color_options || [],
+      designOptions: productData.design_options || [],
+    });
     for (let i = 0; i < productData.images.length; i++) {
       formData.append("image", productData.images[i]);
     }

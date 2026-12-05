@@ -10,6 +10,7 @@ import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
 import KeyboardArrowDownOutlinedIcon from "@mui/icons-material/KeyboardArrowDownOutlined";
 import Loader from "@/components/modules/Loader";
 import TiptapEditor from "@/components/modules/TiptapEditor";
+import ProductVariantOptionsEditor from "@/components/modules/ProductVariantOptionsEditor";
 import editProduct from "@/funcs/editProduct";
 import getAsnaf from "@/funcs/getAsnaf";
 import getCookie from "@/funcs/cookies/getCookie";
@@ -38,6 +39,8 @@ function EditProductModal({
   const [productDescription, setProductDescription] = useState("");
   const [isProductDescriptionErrorShow, setIsProductDescriptionErrorShow] =
     useState(false);
+  const [colorOptions, setColorOptions] = useState([]);
+  const [designOptions, setDesignOptions] = useState([]);
 
   const {
     register,
@@ -84,6 +87,8 @@ function EditProductModal({
             productData.brand_id ||
             productData.brand?.id ||
             "",
+          color_options: colorOptions,
+          design_options: designOptions,
         },
         productData.id,
       ).then((res) => {
@@ -120,6 +125,12 @@ function EditProductModal({
     setValue("totalPrice", productData.totalPrice);
     setValue("description", productData.description);
     setValue("features", productData.features);
+    setColorOptions(
+      Array.isArray(productData.color_options) ? productData.color_options : [],
+    );
+    setDesignOptions(
+      Array.isArray(productData.design_options) ? productData.design_options : [],
+    );
     setValue("count", productData.count);
     setValue("stock_sync_percent", productData.stock_sync_percent ?? 100);
     setValue(
@@ -358,6 +369,20 @@ function EditProductModal({
                   ۱ = هر عدد؛ ۱۰۰ = قیمت بالا برای هر ۱۰۰ عدد
                 </p>
               </div>
+              <ProductVariantOptionsEditor
+                title="رنگ‌ها (اختیاری)"
+                hint="نام و در صورت نیاز عکس؛ با کلیک روی رنگ/طرح در سایت همان تصویر نمایش داده می‌شود."
+                items={colorOptions}
+                onChange={setColorOptions}
+                placeholder="مثلاً آبی"
+              />
+              <ProductVariantOptionsEditor
+                title="طرح‌ها (اختیاری)"
+                hint="در صورت تعریف، مشتری هنگام خرید یکی را انتخاب می‌کند."
+                items={designOptions}
+                onChange={setDesignOptions}
+                placeholder="مثلاً گلدار"
+              />
               {getValues("features")?.map((feature, index) => (
                 <div
                   className="col-span-2 grid grid-cols-2 gap-y-4 md:gap-x-10 relative"

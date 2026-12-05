@@ -16,6 +16,7 @@ import Loader from "@/components/modules/Loader";
 import getSenfSubcategories from "@/funcs/getSenfSubcategories";
 import getBrands from "@/funcs/getBrands";
 import TiptapEditor from "@/components/modules/TiptapEditor";
+import ProductVariantOptionsEditor from "@/components/modules/ProductVariantOptionsEditor";
 import { uploadUrl, siteUrl } from "@/data/variables";
 import Link from "next/link";
 
@@ -148,6 +149,8 @@ function AddProductModal({ setIsAddProductModalShow }) {
   const [productDescription, setProductDescription] = useState("");
   const [isProductDescriptionErrorShow, setIsProductDescriptionErrorShow] =
     useState(false);
+  const [colorOptions, setColorOptions] = useState([]);
+  const [designOptions, setDesignOptions] = useState([]);
 
   const {
     register,
@@ -230,6 +233,8 @@ function AddProductModal({ setIsAddProductModalShow }) {
       price_basis: data.price_basis ?? 1,
       customer_class_discount_eligible: !!data.customer_class_discount_eligible,
       brand_id: data.brand_id || "",
+      color_options: colorOptions,
+      design_options: designOptions,
     }).then(() => setIsLoading(false));
   };
 
@@ -521,6 +526,20 @@ function AddProductModal({ setIsAddProductModalShow }) {
                       ۱ = قیمت هر عدد؛ ۱۰۰ = قیمت واردشده برای هر ۱۰۰ عدد (مثلاً قاشق)
                     </p>
                   </div>
+
+                  <ProductVariantOptionsEditor
+                    title="رنگ‌ها (اختیاری)"
+                    hint="در صورت تعریف، مشتری هنگام خرید یکی را انتخاب می‌کند."
+                    items={colorOptions}
+                    onChange={setColorOptions}
+                    placeholder="مثلاً آبی"
+                  />
+                  <ProductVariantOptionsEditor
+                    title="طرح‌ها (اختیاری)"
+                    items={designOptions}
+                    onChange={setDesignOptions}
+                    placeholder="مثلاً ساده"
+                  />
 
                   {getValues("features")?.map((feature, index) => (
                     <div
