@@ -14,7 +14,6 @@ import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import Link from "next/link";
 import ProductCommentsModal from "./ProductCommentsModal";
-import Link from "next/link";
 import Loader from "@/components/modules/Loader";
 import { TopRightToast } from "@/components/modules/Toast";
 import deleteProduct from "@/funcs/deleteProduct";

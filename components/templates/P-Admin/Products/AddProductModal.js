@@ -22,7 +22,6 @@ import getBrands from "@/funcs/getBrands";
 import TiptapEditor from "@/components/modules/TiptapEditor";
 import ProductVariantOptionsEditor from "@/components/modules/ProductVariantOptionsEditor";
 import { uploadUrl, siteUrl } from "@/data/variables";
-import Link from "next/link";
 
 function DuplicateProductCard({ product }) {
   const displayPrice =
