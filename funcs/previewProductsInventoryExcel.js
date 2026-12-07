@@ -9,7 +9,6 @@ async function previewProductsInventoryExcel(file) {
   const { data } = await axios.post(`${baseUrl}/products/import-inventory/preview`, formData, {
     headers: {
       cookies: getCookie("ramian-pakhsh-admin"),
-      "Content-Type": "multipart/form-data",
     },
   });
 

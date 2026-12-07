@@ -11,7 +11,6 @@ async function importNewsletterExcel(file) {
     const { data } = await axios.post(`${baseUrl}/newsletter/import`, formData, {
       headers: {
         cookies: getCookie("ramian-pakhsh-admin"),
-        "Content-Type": "multipart/form-data",
       },
     });
 

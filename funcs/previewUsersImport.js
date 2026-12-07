@@ -11,7 +11,6 @@ async function previewUsersImport(file) {
     const { data } = await axios.post(`${baseUrl}/users/import/preview`, formData, {
       headers: {
         cookies: getCookie("ramian-pakhsh-admin"),
-        "Content-Type": "multipart/form-data",
       },
     });
 

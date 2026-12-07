@@ -11,7 +11,6 @@ async function importProductsInventoryExcel(file) {
     const { data } = await axios.post(`${baseUrl}/products/import-inventory`, formData, {
       headers: {
         cookies: getCookie("ramian-pakhsh-admin"),
-        "Content-Type": "multipart/form-data",
       },
     });
 
