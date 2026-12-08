@@ -101,6 +101,7 @@ function EditProductModal({
           weight_kg: data.weight_kg,
           price_basis: data.price_basis ?? 1,
           customer_class_discount_eligible: !!data.customer_class_discount_eligible,
+          is_refrigerated: !!data.is_refrigerated,
           brand_id:
             data.brand_id ||
             productData.brand_id ||
@@ -172,6 +173,7 @@ function EditProductModal({
       "customer_class_discount_eligible",
       productData.customer_class_discount_eligible !== false,
     );
+    setValue("is_refrigerated", productData.is_refrigerated === true);
     setProductImages(productData.images_path);
     setProductDescription(productData.description);
 
@@ -649,6 +651,22 @@ function EditProductModal({
                     <span className="text-xs text-gray-500">
                       اگر غیرفعال باشد، برای کاربران دارای کلاس مشتری (مثل عمده‌فروش) درصد تخفیف کلاس روی این
                       محصول اعمال نمی‌شود؛ تخفیف جشنواره و قیمت ویژه محصول همچنان می‌تواند برقرار باشد.
+                    </span>
+                  </span>
+                </label>
+              </div>
+              <div className="space-y-2 col-span-2">
+                <label className="flex items-start gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    className="mt-1 shrink-0"
+                    {...register("is_refrigerated")}
+                  />
+                  <span>
+                    <span className="block text-sm font-bold">کالای یخچالی</span>
+                    <span className="text-xs text-gray-500">
+                      فقط به شهرهای تعریف‌شده در بخش «ارسال کالای یخچالی» (صفحه هزینه پست) قابل
+                      ارسال است.
                     </span>
                   </span>
                 </label>

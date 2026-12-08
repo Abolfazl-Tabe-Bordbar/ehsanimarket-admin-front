@@ -29,6 +29,7 @@ import WarehouseOutlinedIcon from "@mui/icons-material/WarehouseOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import SyncProblemOutlinedIcon from "@mui/icons-material/SyncProblemOutlined";
 import TagOutlinedIcon from "@mui/icons-material/TagOutlined";
+import AcUnitOutlinedIcon from "@mui/icons-material/AcUnitOutlined";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, children = null }) {
   return (
@@ -276,6 +277,12 @@ function ProductBox(props) {
               >
                 {stockBadge.label}
               </span>
+              {props.is_refrigerated ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-800">
+                  <AcUnitOutlinedIcon sx={{ fontSize: 14 }} />
+                  یخچالی
+                </span>
+              ) : null}
               {discountPercent > 0 ? (
                 <span className="inline-flex items-center rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700">
                   {discountPercent.toLocaleString("fa-IR")}% تخفیف

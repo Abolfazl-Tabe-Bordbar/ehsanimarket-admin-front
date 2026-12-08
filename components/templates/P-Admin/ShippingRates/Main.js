@@ -1,6 +1,7 @@
 import React from "react";
 import AdminPageShell from "@/components/admin/ui/AdminPageShell";
 import ShippingRatesClient from "./ShippingRatesClient";
+import RefrigeratedShippingPanel from "./RefrigeratedShippingPanel";
 
 function Main({ data }) {
   return (
@@ -28,6 +29,7 @@ function Main({ data }) {
           مثال: پلن ۱ = ۱۰۰٬۰۰۰ و پلن ۲ = ۳۰۰٬۰۰۰ ← ۲ کیلو: ۱۰۰٬۰۰۰ | ۵ کیلو: ۴۰۰٬۰۰۰ | ۱۰ کیلو: ۴۰۰٬۰۰۰
         </p>
       </div>
+      <RefrigeratedShippingPanel />
       <ShippingRatesClient data={data} />
     </AdminPageShell>
   );

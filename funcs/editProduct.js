@@ -29,6 +29,7 @@ async function editProduct(productData, productId, options = {}) {
       "customer_class_discount_eligible",
       productData.customer_class_discount_eligible === false ? "0" : "1",
     );
+    formData.append("is_refrigerated", productData.is_refrigerated ? "1" : "0");
     formData.append("brand_id", productData.brand_id || "");
     if (productData.product_code?.trim()) {
       formData.append("product_code", productData.product_code.trim());

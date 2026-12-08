@@ -166,7 +166,11 @@ function AddProductModal({ setIsAddProductModalShow, asPage = false }) {
     setValue,
     setError,
   } = useForm({
-    defaultValues: { stock_sync_percent: 100, customer_class_discount_eligible: true },
+    defaultValues: {
+      stock_sync_percent: 100,
+      customer_class_discount_eligible: true,
+      is_refrigerated: false,
+    },
   });
 
   const handleCodeContinue = async () => {
@@ -249,6 +253,7 @@ function AddProductModal({ setIsAddProductModalShow, asPage = false }) {
       weight_kg: data.weight_kg,
       price_basis: data.price_basis ?? 1,
       customer_class_discount_eligible: !!data.customer_class_discount_eligible,
+      is_refrigerated: !!data.is_refrigerated,
       brand_id: data.brand_id || "",
       color_options: colorOptions,
       design_options: designOptions,
@@ -770,6 +775,23 @@ function AddProductModal({ setIsAddProductModalShow, asPage = false }) {
                         <span className="block text-sm font-bold">مشمول تخفیف کلاس مشتری</span>
                         <span className="text-xs text-gray-500">
                           پیش‌فرض فعال است؛ برای کالاهایی که نباید تخفیف کلاس (مثل عمده‌فروش) بگیرند، تیک را بردارید.
+                        </span>
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="space-y-2 col-span-2">
+                    <label className="flex items-start gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        className="mt-1 shrink-0"
+                        {...register("is_refrigerated")}
+                      />
+                      <span>
+                        <span className="block text-sm font-bold">کالای یخچالی</span>
+                        <span className="text-xs text-gray-500">
+                          فقط به شهرهای تعریف‌شده در بخش «ارسال کالای یخچالی» (صفحه هزینه پست) قابل
+                          ارسال است.
                         </span>
                       </span>
                     </label>
