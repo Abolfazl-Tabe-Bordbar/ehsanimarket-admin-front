@@ -189,45 +189,54 @@ function PurchaseDetails({
                 <h3 className="text-base font-bold text-brand-navy">اقلام سفارش</h3>
               </div>
 
-              {purchaseInfo.orderItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="admin-card !p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
-                >
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-gray-100 bg-gray-50">
-                      <img
-                        src={`${uploadUrl}/products/${
-                          item.product_images_path ? item.product_images_path[0] : ""
-                        }`}
-                        className="h-full w-full object-contain p-2"
-                        alt={item.product_name}
-                      />
-                    </div>
-                    <div className="min-w-0 space-y-2">
-                      <h4 className="font-bold text-sm md:text-base text-brand-navy line-clamp-2">
-                        {item.product_name}
-                      </h4>
-                      <p className="text-xs md:text-sm text-gray-500 leading-6">
-                        {formatOrderItemQuantityFa(item)}
-                      </p>
-                      {(item.price_basis || 1) > 1 ? (
-                        <p className="text-[11px] text-violet-800">
-                          قیمت هر مبنای {Number(item.price_basis).toLocaleString("fa")}:{" "}
-                          {Number(item.product_price).toLocaleString("fa")} تومان
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {purchaseInfo.orderItems.map((item) => {
+                  const lineTotal =
+                    item.total_price ?? item.product_price * item.count;
+                  const imageFile = item.product_images_path?.[0];
+                  return (
+                    <article
+                      key={item.id}
+                      className="flex h-full flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
+                    >
+                      <div className="flex h-[168px] md:h-[190px] items-center justify-center border-b border-gray-100 bg-gray-50">
+                        {imageFile ? (
+                          <img
+                            src={`${uploadUrl}/products/${imageFile}`}
+                            className="max-h-full max-w-full object-contain p-4 transition-transform duration-300 hover:scale-105"
+                            alt={item.product_name}
+                          />
+                        ) : (
+                          <span className="text-xs text-gray-400">بدون تصویر</span>
+                        )}
+                      </div>
+                      <div className="flex flex-1 flex-col gap-2 p-4">
+                        <h4 className="min-h-[2.5rem] font-bold text-sm md:text-base text-brand-navy leading-snug line-clamp-2">
+                          {item.product_name}
+                        </h4>
+                        <p className="text-xs md:text-sm text-gray-500">
+                          {formatOrderItemQuantityFa(item)}
                         </p>
-                      ) : null}
-                    </div>
-                  </div>
-                  <div className="text-sm whitespace-nowrap sm:text-left">
-                    <span className="text-gray-500">جمع خط:</span>{" "}
-                    <span className="text-base md:text-lg font-bold text-brand-navy">
-                      {(item.total_price ?? item.product_price * item.count).toLocaleString("fa")}
-                    </span>{" "}
-                    <span className="text-xs text-gray-500">تومان</span>
-                  </div>
-                </div>
-              ))}
+                        {(item.price_basis || 1) > 1 ? (
+                          <p className="text-[11px] text-violet-800 leading-5">
+                            قیمت هر مبنای {Number(item.price_basis).toLocaleString("fa")}:{" "}
+                            {Number(item.product_price).toLocaleString("fa")} تومان
+                          </p>
+                        ) : null}
+                        <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-gray-100 pt-3">
+                          <span className="text-xs text-gray-500">جمع خط</span>
+                          <p className="text-left">
+                            <span className="text-base md:text-lg font-bold text-[#CA8549]">
+                              {lineTotal.toLocaleString("fa")}
+                            </span>{" "}
+                            <span className="text-[10px] text-gray-500">تومان</span>
+                          </p>
+                        </div>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex-[2] space-y-4">
@@ -290,6 +299,16 @@ function PurchaseDetails({
                   <div>
                     <p className="text-xs font-bold text-gray-500 mb-1">شماره تماس</p>
                     <p className="text-gray-700">{purchaseInfo.user.phone_number}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-500 mb-1">استان</p>
+                    <p className="text-gray-700">
+                      {purchaseInfo.user.province?.trim() || "—"}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-gray-500 mb-1">شهر</p>
+                    <p className="text-gray-700">{purchaseInfo.user.city?.trim() || "—"}</p>
                   </div>
                   <div>
                     <p className="text-xs font-bold text-gray-500 mb-1">آدرس</p>

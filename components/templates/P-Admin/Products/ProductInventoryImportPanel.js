@@ -92,8 +92,9 @@ function ProductInventoryImportPanel({ onImported, onClose }) {
             <p className="mt-1 text-xs leading-6 text-gray-600">
               ستون‌ها: <span className="font-semibold text-gray-700">کد کالا</span>،{" "}
               <span className="font-semibold text-gray-700">قیمت</span>،{" "}
-              <span className="font-semibold text-gray-700">موجودی</span> — حداقل یکی از
-              قیمت یا موجودی را پر کنید.
+              <span className="font-semibold text-gray-700">موجودی</span>،{" "}
+              <span className="font-semibold text-gray-700">مبنای قیمت</span> — حداقل یکی از
+              قیمت، موجودی یا مبنا را پر کنید (مبنا = قیمت برای هر چند عدد؛ پیش‌فرض ۱).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
