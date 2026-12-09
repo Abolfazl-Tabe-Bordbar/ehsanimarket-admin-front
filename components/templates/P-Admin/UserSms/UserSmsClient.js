@@ -7,6 +7,7 @@ import previewUserSms from "@/funcs/previewUserSms";
 import sendUserSms from "@/funcs/sendUserSms";
 import getUsers from "@/funcs/getUsers";
 import getUserSmsBroadcastLogs from "@/funcs/getUserSmsBroadcastLogs";
+import resendUserSmsBroadcast from "@/funcs/resendUserSmsBroadcast";
 import getCookie from "@/funcs/cookies/getCookie";
 import LabelOutlinedIcon from "@mui/icons-material/LabelOutlined";
 import PersonAddOutlinedIcon from "@mui/icons-material/PersonAddOutlined";
@@ -16,6 +17,7 @@ import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import CloseIcon from "@mui/icons-material/Close";
 import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import ReplayOutlinedIcon from "@mui/icons-material/ReplayOutlined";
 import Link from "next/link";
 
 function TagSelectCard({ tag, checked, onToggle }) {
@@ -201,6 +203,51 @@ function UserSmsClient({ initialTags, initialBroadcasts, initialBroadcastsCount 
       setMessage("");
       setSelectedTagIds([]);
       setExtraUsers([]);
+    }
+  };
+
+  const prependBroadcastFromResult = (result, sourceItem) => {
+    if (!result?.status || !result.body) return;
+    setBroadcasts((prev) => [
+      {
+        id: result.body.broadcast_id,
+        message: sourceItem.message,
+        tag_ids: sourceItem.tag_ids,
+        extra_user_ids: sourceItem.extra_user_ids,
+        total_recipients: result.body.total_recipients,
+        success_count: result.body.success_count,
+        fail_count: result.body.fail_count,
+        createdAt: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+    setExpandedBroadcastId(null);
+    setBroadcastLogs(null);
+  };
+
+  const handleResend = async (item, failedOnly = false) => {
+    const title = failedOnly ? "ارسال مجدد به ناموفق‌ها" : "ارسال مجدد";
+    const text = failedOnly
+      ? `پیام برای ${item.fail_count.toLocaleString("fa")} گیرنده ناموفق دوباره ارسال شود؟`
+      : `همان پیام برای همان مخاطبین (${item.total_recipients.toLocaleString("fa")} نفر) دوباره ارسال شود؟`;
+
+    const confirm = await Swal.fire({
+      title,
+      text,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "ارسال مجدد",
+      cancelButtonText: "انصراف",
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    setIsLoading(true);
+    const result = await resendUserSmsBroadcast(item.id, { failedOnly });
+    setIsLoading(false);
+
+    if (result?.status) {
+      prependBroadcastFromResult(result, item);
     }
   };
 
@@ -506,13 +553,33 @@ function UserSmsClient({ initialTags, initialBroadcasts, initialBroadcastsCount 
                           ) : null}
                         </div>
                       </div>
-                      <button
-                        type="button"
-                        className="admin-btn-secondary text-xs px-4 py-2 shrink-0 self-start"
-                        onClick={() => loadLogs(item.id)}
-                      >
-                        {isExpanded ? "بستن جزئیات" : "مشاهده جزئیات"}
-                      </button>
+                      <div className="flex flex-col sm:flex-row gap-2 shrink-0 self-start">
+                        <button
+                          type="button"
+                          className="admin-btn-secondary text-xs px-4 py-2 inline-flex items-center justify-center gap-1"
+                          onClick={() => loadLogs(item.id)}
+                        >
+                          <VisibilityOutlinedIcon sx={{ fontSize: 16 }} />
+                          {isExpanded ? "بستن جزئیات" : "مشاهده جزئیات"}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-btn-primary text-xs px-4 py-2 inline-flex items-center justify-center gap-1"
+                          onClick={() => handleResend(item, false)}
+                        >
+                          <ReplayOutlinedIcon sx={{ fontSize: 16 }} />
+                          ارسال مجدد
+                        </button>
+                        {item.fail_count > 0 ? (
+                          <button
+                            type="button"
+                            className="admin-btn-secondary text-xs px-4 py-2 border-amber-200 text-amber-900 bg-amber-50 hover:bg-amber-100"
+                            onClick={() => handleResend(item, true)}
+                          >
+                            فقط ناموفق‌ها
+                          </button>
+                        ) : null}
+                      </div>
                     </div>
 
                     {isExpanded && broadcastLogs?.logs && (
