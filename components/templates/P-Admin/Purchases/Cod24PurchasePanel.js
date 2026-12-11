@@ -11,6 +11,7 @@ import {
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
+  refreshCod24OrderStatus,
 } from "@/funcs/cod24";
 
 function toLatinDigits(value) {
@@ -47,6 +48,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shipMobile, setShipMobile] = useState("");
   const [weightKg, setWeightKg] = useState("");
   const [postQuote, setPostQuote] = useState(null);
+  const [statusSummary, setStatusSummary] = useState(null);
 
   const rejectedTab = tabStatus === "not-send";
   const user = purchaseInfo?.user;
@@ -213,6 +215,20 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     });
     setLoading(false);
     if (res?.status) setPostQuote(res.body?.quote ?? res.body);
+  };
+
+  const refreshStatusHandler = async () => {
+    if (!serial && !purchaseInfo?.cod24_serial) return;
+    setLoading(true);
+    const res = await refreshCod24OrderStatus(purchaseInfo.id);
+    setLoading(false);
+    if (!res?.status) return;
+    const summary = res.body?.summary;
+    setStatusSummary(summary || null);
+    const nextSerial = res.body?.cod24_serial;
+    if (nextSerial) setSerial(String(nextSerial));
+    else if (summary?.is_removed) setSerial(null);
+    onSuccess?.();
   };
 
   const carrierHandler = async () => {
@@ -390,6 +406,32 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           ) : null}
         </>
       ) : (
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              className="admin-btn-secondary !py-2 !px-4 text-sm"
+              onClick={refreshStatusHandler}
+            >
+              استعلام وضعیت Cod24
+            </button>
+          </div>
+          {statusSummary ? (
+            <div
+              className={`rounded-lg border px-3 py-2 text-xs leading-6 ${
+                statusSummary.is_removed
+                  ? "border-red-200 bg-red-50 text-red-900"
+                  : "border-emerald-200 bg-emerald-50 text-emerald-900"
+              }`}
+            >
+              <p className="font-bold">{statusSummary.label}</p>
+              {statusSummary.hint ? <p className="text-[11px] opacity-90">{statusSummary.hint}</p> : null}
+              {statusSummary.barcode ? (
+                <p className="text-[11px] dir-ltr text-left mt-1">بارکد: {statusSummary.barcode}</p>
+              ) : null}
+            </div>
+          ) : null}
         <div className="flex flex-wrap items-end gap-2">
           <label className="block text-[11px] text-gray-600 flex-1 min-w-[140px]">
             تغییر حامل
@@ -413,6 +455,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           >
             {loading ? "..." : "اعمال حامل"}
           </button>
+        </div>
         </div>
       )}
 

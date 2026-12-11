@@ -57,3 +57,6 @@ export const setCod24Carrier = (orderId, body) =>
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   }, { toast: true });
+
+export const refreshCod24OrderStatus = (orderId) =>
+  request(`/orders/${orderId}/cod24/refresh`, { method: "GET" }, { toast: true });
