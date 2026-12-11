@@ -36,8 +36,26 @@ function inferCarrierFromServiceText(text) {
   return "";
 }
 
+function carrierTypesFromRecord(r) {
+  if (Array.isArray(r?.carrierTypes) && r.carrierTypes.length) {
+    return r.carrierTypes.map((t) => String(t));
+  }
+  const legacy =
+    r?.carrierType != null && r.carrierType !== ""
+      ? String(r.carrierType)
+      : inferCarrierFromServiceText(r?.service);
+  return legacy ? [legacy] : [];
+}
+
+function serviceLabelFromCarrierValues(values, carrierOptions) {
+  const labels = values
+    .map((v) => carrierOptions.find((o) => String(o.value) === String(v))?.label)
+    .filter(Boolean);
+  return labels.join("، ");
+}
+
 function emptyRow() {
-  return { serial: "", label: "", address: "", service: "", carrierType: "" };
+  return { serial: "", label: "", address: "", service: "", carrierTypes: [] };
 }
 
 export default function Cod24SettingsClient() {
@@ -57,27 +75,28 @@ export default function Cod24SettingsClient() {
       getCod24WebhookLogs(),
       getCod24Carriers(),
     ]);
-    if (carriersRes?.status && Array.isArray(carriersRes.data) && carriersRes.data.length) {
-      setCarrierOptions(carriersRes.data);
-    } else if (Array.isArray(statusRes?.body?.carriers) && statusRes.body.carriers.length) {
-      setCarrierOptions(statusRes.body.carriers);
-    }
+    const carriers =
+      carriersRes?.status && Array.isArray(carriersRes.data) && carriersRes.data.length
+        ? carriersRes.data
+        : Array.isArray(statusRes?.body?.carriers) && statusRes.body.carriers.length
+          ? statusRes.body.carriers
+          : FALLBACK_CARRIERS;
+    setCarrierOptions(carriers);
     setConfigured(Boolean(statusRes?.body?.configured));
     setWebhookUrl(statusRes?.body?.webhook_public_url || "");
     const list = Array.isArray(configRes?.data) ? configRes.data : [];
     setRows(
       list.length
         ? list.map((r) => {
-            const carrierType =
-              r.carrierType != null && r.carrierType !== ""
-                ? String(r.carrierType)
-                : inferCarrierFromServiceText(r.service);
+            const carrierTypes = carrierTypesFromRecord(r);
             return {
               serial: String(r.serial),
               label: String(r.label || ""),
               address: String(r.address || ""),
-              service: String(r.service || ""),
-              carrierType,
+              service:
+                String(r.service || "").trim() ||
+                serviceLabelFromCarrierValues(carrierTypes, carriers),
+              carrierTypes,
             };
           })
         : [emptyRow()]
@@ -94,18 +113,21 @@ export default function Cod24SettingsClient() {
     setRows((prev) => prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)));
   };
 
-  const updateRowCarrier = (index, carrierValue) => {
-    const hit = carrierOptions.find((o) => String(o.value) === String(carrierValue));
+  const toggleRowCarrier = (index, carrierValue) => {
+    const id = String(carrierValue);
     setRows((prev) =>
-      prev.map((row, i) =>
-        i === index
-          ? {
-              ...row,
-              carrierType: String(carrierValue),
-              service: hit?.label || row.service,
-            }
-          : row
-      )
+      prev.map((row, i) => {
+        if (i !== index) return row;
+        const set = new Set(row.carrierTypes || []);
+        if (set.has(id)) set.delete(id);
+        else set.add(id);
+        const carrierTypes = [...set].sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+        return {
+          ...row,
+          carrierTypes,
+          service: serviceLabelFromCarrierValues(carrierTypes, carrierOptions),
+        };
+      })
     );
   };
 
@@ -118,14 +140,21 @@ export default function Cod24SettingsClient() {
   const saveAll = async () => {
     const addresses = rows
       .map((r) => {
-        const carrierType = parseInt(String(r.carrierType).trim(), 10);
-        const hit = carrierOptions.find((o) => o.value === carrierType);
+        const carrierTypes = (r.carrierTypes || [])
+          .map((v) => parseInt(String(v).trim(), 10))
+          .filter((n) => Number.isFinite(n) && n > 0);
+        const uniqueTypes = [...new Set(carrierTypes)].sort((a, b) => a - b);
         return {
           serial: parseInt(String(r.serial).trim(), 10),
           label: String(r.label || "").trim(),
           address: String(r.address || "").trim(),
-          carrierType: Number.isFinite(carrierType) ? carrierType : null,
-          service: (hit?.label || String(r.service || "").trim()).slice(0, 80),
+          carrierTypes: uniqueTypes,
+          carrierType: uniqueTypes[0] ?? null,
+          service: (serviceLabelFromCarrierValues(
+            uniqueTypes.map(String),
+            carrierOptions
+          ) ||
+            String(r.service || "").trim()).slice(0, 80),
         };
       })
       .filter((r) => Number.isFinite(r.serial) && r.serial > 0 && r.label);
@@ -140,10 +169,10 @@ export default function Cod24SettingsClient() {
       return;
     }
 
-    if (addresses.some((a) => !a.carrierType)) {
+    if (addresses.some((a) => !a.carrierTypes?.length)) {
       Swal.fire({
         icon: "warning",
-        title: "سرویس (حامل) هر آدرس را انتخاب کنید",
+        title: "حداقل یک سرویس (حامل) برای هر آدرس انتخاب کنید",
         confirmButtonText: "متوجه شدم",
       });
       return;
@@ -169,7 +198,8 @@ export default function Cod24SettingsClient() {
         label: String(r.label || ""),
         address: String(r.address || ""),
         service: String(r.service || ""),
-        carrierType: r.carrierType != null ? String(r.carrierType) : "",
+        carrierTypes: carrierTypesFromRecord(r),
+        service: String(r.service || ""),
       }))
     );
     Swal.fire({ icon: "success", title: "ذخیره شد", timer: 1800, showConfirmButton: false });
@@ -182,7 +212,7 @@ export default function Cod24SettingsClient() {
       <CardHeader configured={configured} />
 
       <p className="text-xs leading-6 text-gray-600">
-        در این قسمت اطلاعات باید از پنل Cod24 درج شود.
+        در این قسمت اطلاعات باید از پنل Cod24 درج شود. اگر یک آدرس API چند سرویس دارد، همه را تیک بزنید.
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
@@ -227,19 +257,33 @@ export default function Cod24SettingsClient() {
                     onChange={(e) => updateRow(index, "address", e.target.value)}
                   />
                 </td>
-                <td className="px-3 py-2">
-                  <select
-                    className="w-full min-w-[10rem] rounded-lg border border-gray-200 px-2 py-1.5 text-sm bg-white"
-                    value={row.carrierType}
-                    onChange={(e) => updateRowCarrier(index, e.target.value)}
-                  >
-                    <option value="">سرویس را انتخاب کنید</option>
-                    {carrierOptions.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                <td className="px-3 py-2 align-top">
+                  <div className="min-w-[11rem] max-w-[18rem] rounded-lg border border-gray-200 bg-white p-2 space-y-1.5 max-h-36 overflow-y-auto">
+                    {carrierOptions.map((o) => {
+                      const checked = (row.carrierTypes || []).includes(String(o.value));
+                      return (
+                        <label
+                          key={o.value}
+                          className="flex cursor-pointer items-center gap-2 text-[11px] text-gray-800"
+                        >
+                          <input
+                            type="checkbox"
+                            className="h-3.5 w-3.5 rounded border-gray-300"
+                            checked={checked}
+                            onChange={() => toggleRowCarrier(index, o.value)}
+                          />
+                          <span>{o.label}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {row.carrierTypes?.length ? (
+                    <p className="mt-1 text-[10px] text-violet-800">
+                      {row.carrierTypes.length.toLocaleString("fa-IR")} سرویس انتخاب‌شده
+                    </p>
+                  ) : (
+                    <p className="mt-1 text-[10px] text-amber-700">حداقل یک سرویس</p>
+                  )}
                 </td>
                 <td className="px-3 py-2 text-center">
                   <button

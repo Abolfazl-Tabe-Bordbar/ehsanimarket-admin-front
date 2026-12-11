@@ -43,10 +43,42 @@ function shopAddressLabel(a) {
   return `${main} (${a.serial})`;
 }
 
-function carrierTypeFromOrigin(addresses, serial) {
+function carrierTypesFromOrigin(addresses, serial) {
   const hit = addresses.find((a) => String(a.serial) === String(serial));
-  const n = parseInt(hit?.carrierType, 10);
-  return Number.isFinite(n) && n > 0 ? String(n) : null;
+  if (!hit) return [];
+  if (Array.isArray(hit.carrierTypes) && hit.carrierTypes.length) {
+    return hit.carrierTypes
+      .map((t) => parseInt(t, 10))
+      .filter((n) => Number.isFinite(n) && n > 0);
+  }
+  const single = parseInt(hit.carrierType, 10);
+  return Number.isFinite(single) && single > 0 ? [single] : [];
+}
+
+async function chooseCarrierForOrigin(types, labelFor) {
+  if (!types.length) return null;
+  if (types.length === 1) return String(types[0]);
+
+  const inputOptions = {};
+  types.forEach((t) => {
+    inputOptions[String(t)] = labelFor(t);
+  });
+
+  const result = await Swal.fire({
+    icon: "question",
+    title: "انتخاب سرویس حمل",
+    text: "این آدرس مبدا بیش از یک سرویس دارد. کدام را برای این سفارش می‌خواهید؟",
+    input: "radio",
+    inputOptions,
+    inputValidator: (value) => (!value ? "یک سرویس را انتخاب کنید" : undefined),
+    showCancelButton: true,
+    confirmButtonText: "تأیید",
+    cancelButtonText: "انصراف",
+    customClass: { popup: "cod24-carrier-pick-swal" },
+  });
+
+  if (result.isConfirmed && result.value) return String(result.value);
+  return null;
 }
 
 function Cod24ModalSection({ title, hint, children }) {
@@ -150,15 +182,24 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           ? String(res.data[0].serial)
           : "";
       setShopAddressSerial(first);
-      const carrierFromOrigin = carrierTypeFromOrigin(res.data, first);
-      if (carrierFromOrigin) setCarrierType(carrierFromOrigin);
+      if (!purchaseInfo?.cod24_carrier_type && first) {
+        chooseCarrierForOrigin(carrierTypesFromOrigin(res.data, first), carrierLabel).then((picked) => {
+          if (picked) setCarrierType(picked);
+        });
+      }
     });
   }, [purchaseInfo?.cod24_carrier_type, purchaseInfo?.cod24_shop_address_serial]);
 
-  const onShopOriginChange = (value) => {
+  const onShopOriginChange = async (value) => {
+    const prev = shopAddressSerial;
     setShopAddressSerial(value);
-    const autoCarrier = carrierTypeFromOrigin(shopAddresses, value);
-    if (autoCarrier) setCarrierType(autoCarrier);
+    const types = carrierTypesFromOrigin(shopAddresses, value);
+    const picked = await chooseCarrierForOrigin(types, carrierLabel);
+    if (picked) {
+      setCarrierType(picked);
+      return;
+    }
+    if (types.length > 1) setShopAddressSerial(prev);
   };
 
   useEffect(() => {
@@ -534,7 +575,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         ))}
                       </select>
                       <span className="text-[10px] text-violet-800 mt-0.5 block">
-                        با انتخاب آدرس مبدا از تنظیمات Cod24 پر می‌شود؛ در صورت نیاز دستی عوض کنید.
+                        با یک سرویس خودکار پر می‌شود؛ اگر چند سرویس برای مبدا تعریف شده باشد مودال انتخاب باز می‌شود.
                       </span>
                     </label>
                   </Cod24ModalSection>
