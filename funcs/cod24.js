@@ -33,6 +33,8 @@ export const getCod24Carriers = () => request("/cod24/carriers");
 
 export const getCod24ShopAddresses = () => request("/cod24/shop-addresses");
 
+export const getCod24ShopAddressesConfig = () => request("/cod24/shop-addresses/config");
+
 export const saveCod24ShopAddresses = (addresses) =>
   request("/cod24/shop-addresses", {
     method: "PUT",

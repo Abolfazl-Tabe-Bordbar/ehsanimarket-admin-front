@@ -1,13 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import Swal from "sweetalert2";
 import {
   getCod24Status,
   getCod24Carriers,
   getCod24ShopAddresses,
-  saveCod24ShopAddresses,
   resolveCod24OrderCity,
   getCod24PostPrice,
   queueOrderOnCod24,
@@ -54,8 +54,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shopAddresses, setShopAddresses] = useState([]);
   const [shopAddressSerial, setShopAddressSerial] = useState("");
   const [shopAddressLoadError, setShopAddressLoadError] = useState("");
-  const [newOriginSerial, setNewOriginSerial] = useState("");
-  const [newOriginLabel, setNewOriginLabel] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
   const user = purchaseInfo?.user;
@@ -428,51 +426,13 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
             <p className="text-[10px] text-amber-800 leading-5">{shopAddressLoadError}</p>
           ) : null}
           {!shopAddresses.length ? (
-            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 space-y-2">
-              <p className="text-[10px] text-amber-950 leading-5">
-                از پنل Cod24 ستون «شناسه آدرس (API)» را بردارید و اینجا یک‌بار ذخیره کنید (برای همه سفارش‌ها).
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  type="number"
-                  placeholder="شناسه API (مثلاً 14290)"
-                  className="rounded-lg border border-amber-200 px-2 py-1.5 text-sm dir-ltr"
-                  value={newOriginSerial}
-                  onChange={(e) => setNewOriginSerial(e.target.value)}
-                />
-                <input
-                  type="text"
-                  placeholder="عنوان (مثلاً تیپاکس — انبار اصلی)"
-                  className="rounded-lg border border-amber-200 px-2 py-1.5 text-sm"
-                  value={newOriginLabel}
-                  onChange={(e) => setNewOriginLabel(e.target.value)}
-                />
-              </div>
-              <button
-                type="button"
-                className="admin-btn-secondary !py-1.5 !px-3 text-[11px]"
-                disabled={loading}
-                onClick={async () => {
-                  const serial = parseInt(newOriginSerial, 10);
-                  const label = String(newOriginLabel || "").trim();
-                  if (!Number.isFinite(serial) || serial <= 0 || !label) {
-                    Swal.fire({ icon: "warning", title: "شناسه و عنوان را وارد کنید", confirmButtonText: "باشه" });
-                    return;
-                  }
-                  setLoading(true);
-                  const res = await saveCod24ShopAddresses([{ serial, label }]);
-                  setLoading(false);
-                  if (!res?.status) return;
-                  setShopAddresses(res.data || [{ serial, label }]);
-                  setShopAddressSerial(String(serial));
-                  setShopAddressLoadError("");
-                  setNewOriginSerial("");
-                  setNewOriginLabel("");
-                }}
-              >
-                ذخیره آدرس مبدا
-              </button>
-            </div>
+            <p className="text-[10px] text-amber-900 leading-5">
+              ابتدا در{" "}
+              <Link href="/p-admin/cod24" className="font-bold text-violet-800 underline">
+                بخش Cod24
+              </Link>{" "}
+              آدرس‌های مبدا را تعریف کنید.
+            </p>
           ) : null}
           <label className="block text-[11px] text-gray-600">
             شرکت حمل‌ونقل

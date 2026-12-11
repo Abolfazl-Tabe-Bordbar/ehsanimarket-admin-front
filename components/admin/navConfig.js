@@ -133,6 +133,14 @@ export const adminNavGroups = [
         description: "تعریف هزینه پست بر اساس وزن برای هر شهر",
         icon: LocalShippingOutlined,
       },
+      {
+        href: "/p-admin/cod24",
+        path: "/p-admin/cod24",
+        label: "Cod24",
+        description: "آدرس‌های مبدا برای ثبت مرسوله در Cod24",
+        icon: LocalShippingOutlined,
+        permissions: ["orders_access"],
+      },
     ],
   },
   {
