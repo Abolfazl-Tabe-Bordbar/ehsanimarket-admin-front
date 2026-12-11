@@ -86,8 +86,9 @@ export default function Cod24SettingsClient() {
       <CardHeader configured={configured} />
 
       <p className="text-xs leading-6 text-gray-600">
-        از پنل Cod24 برای هر آدرس مبدا (پست، تیپاکس، …) ستون <strong>«شناسه آدرس (API)»</strong> را بردارید و
-        اینجا با یک عنوان قابل‌فهم ثبت کنید. هنگام «ثبت در صف» در خریدها از این لیست انتخاب می‌شود.
+        از پنل Cod24 برای هر آدرس مبدا (پست، تیپاکس، …) ستون <strong>«شناسه آدرس (API)»</strong> را بردارید —
+        نه serial فروشگاه در getInfo. اگر حامل «پست» است، آدرس مبدا باید در Cod24 برای پست فعال باشد. هنگام ثبت
+        سفارش از همین لیست انتخاب کنید.
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
