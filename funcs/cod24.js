@@ -31,6 +31,15 @@ export const getCod24Status = () => request("/cod24/status");
 
 export const getCod24Carriers = () => request("/cod24/carriers");
 
+export const getCod24ShopAddresses = () => request("/cod24/shop-addresses");
+
+export const saveCod24ShopAddresses = (addresses) =>
+  request("/cod24/shop-addresses", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ addresses }),
+  }, { toast: true });
+
 export const resolveCod24OrderCity = (orderId) =>
   request(`/orders/${orderId}/cod24/city`);
 
@@ -60,10 +69,3 @@ export const setCod24Carrier = (orderId, body) =>
 
 export const refreshCod24OrderStatus = (orderId) =>
   request(`/orders/${orderId}/cod24/refresh`, { method: "GET" }, { toast: true });
-
-export const registerCod24Webhook = (url) =>
-  request("/cod24/webhook/register", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(url ? { url } : {}),
-  }, { toast: true });

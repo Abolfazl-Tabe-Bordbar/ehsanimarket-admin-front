@@ -6,13 +6,14 @@ import Swal from "sweetalert2";
 import {
   getCod24Status,
   getCod24Carriers,
+  getCod24ShopAddresses,
+  saveCod24ShopAddresses,
   resolveCod24OrderCity,
   getCod24PostPrice,
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
   refreshCod24OrderStatus,
-  registerCod24Webhook,
 } from "@/funcs/cod24";
 
 function toLatinDigits(value) {
@@ -34,7 +35,6 @@ const FALLBACK_CARRIERS = [
 
 export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess }) {
   const [configured, setConfigured] = useState(null);
-  const [webhookUrl, setWebhookUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [serial, setSerial] = useState(purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
   const [carrierType, setCarrierType] = useState(
@@ -51,6 +51,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [weightKg, setWeightKg] = useState("");
   const [postQuote, setPostQuote] = useState(null);
   const [statusSummary, setStatusSummary] = useState(null);
+  const [shopAddresses, setShopAddresses] = useState([]);
+  const [shopAddressSerial, setShopAddressSerial] = useState("");
+  const [shopAddressLoadError, setShopAddressLoadError] = useState("");
+  const [newOriginSerial, setNewOriginSerial] = useState("");
+  const [newOriginLabel, setNewOriginLabel] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
   const user = purchaseInfo?.user;
@@ -72,7 +77,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   useEffect(() => {
     getCod24Status().then((res) => {
       setConfigured(Boolean(res?.body?.configured));
-      if (res?.body?.webhook_public_url) setWebhookUrl(String(res.body.webhook_public_url));
       if (Array.isArray(res?.body?.carriers) && res.body.carriers.length) {
         setCarrierOptions(res.body.carriers);
       }
@@ -85,7 +89,25 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
         }
       }
     });
-  }, [purchaseInfo?.cod24_carrier_type]);
+    getCod24ShopAddresses().then((res) => {
+      if (!res?.status || !Array.isArray(res.data)) {
+        setShopAddresses([]);
+        setShopAddressLoadError(res?.message || "بارگذاری آدرس‌های مبدا Cod24 ناموفق بود");
+        return;
+      }
+      setShopAddressLoadError("");
+      setShopAddresses(res.data);
+      const saved = purchaseInfo?.cod24_shop_address_serial
+        ? String(purchaseInfo.cod24_shop_address_serial)
+        : "";
+      const first = saved && res.data.some((a) => String(a.serial) === saved)
+        ? saved
+        : res.data[0]?.serial != null
+          ? String(res.data[0].serial)
+          : "";
+      setShopAddressSerial(first);
+    });
+  }, [purchaseInfo?.cod24_carrier_type, purchaseInfo?.cod24_shop_address_serial]);
 
   useEffect(() => {
     if (!purchaseInfo?.id) return;
@@ -181,6 +203,15 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       Swal.fire({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
       return;
     }
+    if (!shopAddressSerial) {
+      Swal.fire({
+        icon: "warning",
+        title: "آدرس مبدا Cod24 را انتخاب کنید",
+        text: shopAddressLoadError || undefined,
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
 
     setLoading(true);
     const body = {
@@ -191,6 +222,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     };
     if (cityCode) body.cityCode = parseInt(cityCode, 10);
     if (carrierType) body.carrierType = parseInt(carrierType, 10);
+    body.shopInfoAddressSerial = parseInt(shopAddressSerial, 10);
 
     const res = await queueOrderOnCod24(purchaseInfo.id, body);
     setLoading(false);
@@ -237,9 +269,12 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const carrierHandler = async () => {
     if (!serial) return;
     setLoading(true);
-    const res = await setCod24Carrier(purchaseInfo.id, {
-      carrierType: parseInt(carrierType, 10),
-    });
+    const carrierBody = { carrierType: parseInt(carrierType, 10) };
+    const origin =
+      shopAddressSerial ||
+      (purchaseInfo?.cod24_shop_address_serial ? String(purchaseInfo.cod24_shop_address_serial) : "");
+    if (origin) carrierBody.shopInfoAddressSerial = parseInt(origin, 10);
+    const res = await setCod24Carrier(purchaseInfo.id, carrierBody);
     setLoading(false);
     if (res?.status) onSuccess?.();
   };
@@ -371,6 +406,75 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
             </ul>
           ) : null}
           <label className="block text-[11px] text-gray-600">
+            آدرس مبدا (انبار Cod24)
+            <select
+              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+              value={shopAddressSerial}
+              onChange={(e) => setShopAddressSerial(e.target.value)}
+              disabled={!shopAddresses.length}
+            >
+              {!shopAddresses.length ? (
+                <option value="">آدرسی از Cod24 دریافت نشد</option>
+              ) : (
+                shopAddresses.map((a) => (
+                  <option key={a.serial} value={String(a.serial)}>
+                    {a.label} — serial {a.serial}
+                  </option>
+                ))
+              )}
+            </select>
+          </label>
+          {shopAddressLoadError ? (
+            <p className="text-[10px] text-amber-800 leading-5">{shopAddressLoadError}</p>
+          ) : null}
+          {!shopAddresses.length ? (
+            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 space-y-2">
+              <p className="text-[10px] text-amber-950 leading-5">
+                از پنل Cod24 ستون «شناسه آدرس (API)» را بردارید و اینجا یک‌بار ذخیره کنید (برای همه سفارش‌ها).
+              </p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input
+                  type="number"
+                  placeholder="شناسه API (مثلاً 14290)"
+                  className="rounded-lg border border-amber-200 px-2 py-1.5 text-sm dir-ltr"
+                  value={newOriginSerial}
+                  onChange={(e) => setNewOriginSerial(e.target.value)}
+                />
+                <input
+                  type="text"
+                  placeholder="عنوان (مثلاً تیپاکس — انبار اصلی)"
+                  className="rounded-lg border border-amber-200 px-2 py-1.5 text-sm"
+                  value={newOriginLabel}
+                  onChange={(e) => setNewOriginLabel(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="admin-btn-secondary !py-1.5 !px-3 text-[11px]"
+                disabled={loading}
+                onClick={async () => {
+                  const serial = parseInt(newOriginSerial, 10);
+                  const label = String(newOriginLabel || "").trim();
+                  if (!Number.isFinite(serial) || serial <= 0 || !label) {
+                    Swal.fire({ icon: "warning", title: "شناسه و عنوان را وارد کنید", confirmButtonText: "باشه" });
+                    return;
+                  }
+                  setLoading(true);
+                  const res = await saveCod24ShopAddresses([{ serial, label }]);
+                  setLoading(false);
+                  if (!res?.status) return;
+                  setShopAddresses(res.data || [{ serial, label }]);
+                  setShopAddressSerial(String(serial));
+                  setShopAddressLoadError("");
+                  setNewOriginSerial("");
+                  setNewOriginLabel("");
+                }}
+              >
+                ذخیره آدرس مبدا
+              </button>
+            </div>
+          ) : null}
+          <label className="block text-[11px] text-gray-600">
             شرکت حمل‌ونقل
             <select
               className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
@@ -461,25 +565,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
         </div>
         </div>
       )}
-
-      {webhookUrl ? (
-        <div className="rounded-lg border border-dashed border-violet-200 bg-white/70 px-3 py-2 space-y-2">
-          <p className="text-[11px] font-bold text-violet-900">وب‌هوک Cod24 (تغییر وضعیت و بارکد)</p>
-          <p className="text-[10px] text-gray-600 leading-5">
-            همین آدرس را در پنل Cod24 در «آدرس وب هوک» بگذارید، سپس «بررسی وب‌هوک». بعد از تأیید، تغییر وضعیت
-            خودکار روی سفارش اعمال می‌شود.
-          </p>
-          <p className="text-[10px] dir-ltr text-left break-all text-gray-800 bg-gray-50 rounded px-2 py-1">{webhookUrl}</p>
-          <button
-            type="button"
-            className="admin-btn-secondary !py-1.5 !px-3 text-[11px]"
-            disabled={loading || !configured}
-            onClick={() => registerCod24Webhook(webhookUrl)}
-          >
-            ثبت وب‌هوک در Cod24 (API)
-          </button>
-        </div>
-      ) : null}
 
       {purchaseInfo?.cod24_status_title ? (
         <p className="text-[11px] text-violet-900 leading-5">
