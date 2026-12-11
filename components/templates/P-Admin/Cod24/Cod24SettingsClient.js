@@ -58,6 +58,115 @@ function emptyRow() {
   return { serial: "", label: "", address: "", service: "", carrierTypes: [] };
 }
 
+function fieldClass(hasError) {
+  return [
+    "w-full rounded-lg border px-3 py-2 text-sm outline-none transition",
+    hasError
+      ? "border-amber-300 bg-amber-50/40 focus:border-amber-400 focus:ring-2 focus:ring-amber-100"
+      : "border-gray-200 bg-white focus:border-violet-300 focus:ring-2 focus:ring-violet-100",
+  ].join(" ");
+}
+
+function Cod24OriginAddressCard({ index, row, carrierOptions, onUpdate, onToggleCarrier, onRemove }) {
+  const selectedCount = row.carrierTypes?.length || 0;
+  const servicesOk = selectedCount > 0;
+
+  return (
+    <article className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-center gap-2 border-b border-gray-100 bg-gray-50/80 px-4 py-2.5">
+        <span className="text-xs font-bold text-[#253c8a]">
+          آدرس مبدا {index + 1}
+          {row.serial ? (
+            <span className="mr-2 font-normal text-gray-500" dir="ltr">
+              #{row.serial}
+            </span>
+          ) : null}
+        </span>
+        {!servicesOk ? (
+          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+            سرویس انتخاب نشده
+          </span>
+        ) : (
+          <span className="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-900 ring-1 ring-violet-200">
+            {selectedCount.toLocaleString("fa-IR")} سرویس فعال
+          </span>
+        )}
+        <button
+          type="button"
+          className="mr-auto rounded-lg px-2 py-1 text-[11px] font-bold text-red-600 hover:bg-red-50"
+          onClick={() => onRemove(index)}
+        >
+          حذف ردیف
+        </button>
+      </header>
+
+      <div className="space-y-4 p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[8.5rem_1fr]">
+          <label className="block space-y-1">
+            <span className="text-[11px] font-bold text-gray-600">شناسه API</span>
+            <input
+              type="number"
+              dir="ltr"
+              className={fieldClass(false)}
+              placeholder="14290"
+              value={row.serial}
+              onChange={(e) => onUpdate(index, "serial", e.target.value)}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-[11px] font-bold text-gray-600">عنوان نمایشی</span>
+            <input
+              type="text"
+              className={fieldClass(false)}
+              placeholder="انبار بوشهر"
+              value={row.label}
+              onChange={(e) => onUpdate(index, "label", e.target.value)}
+            />
+          </label>
+          <label className="block space-y-1 sm:col-span-2 lg:col-span-2">
+            <span className="text-[11px] font-bold text-gray-600">آدرس (از پنل Cod24)</span>
+            <input
+              type="text"
+              className={fieldClass(false)}
+              placeholder="خیابان …"
+              value={row.address}
+              onChange={(e) => onUpdate(index, "address", e.target.value)}
+            />
+          </label>
+        </div>
+
+        <div className="rounded-xl border border-violet-100 bg-violet-50/30 p-3">
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold text-gray-700">سرویس‌های مجاز این شناسه</span>
+            <span className="text-[10px] text-gray-500">روی هر سرویس بزنید تا فعال/غیرفعال شود</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {carrierOptions.map((o) => {
+              const checked = (row.carrierTypes || []).includes(String(o.value));
+              return (
+                <button
+                  key={o.value}
+                  type="button"
+                  aria-pressed={checked}
+                  onClick={() => onToggleCarrier(index, o.value)}
+                  className={[
+                    "rounded-full border px-3 py-1.5 text-[11px] font-bold transition",
+                    checked
+                      ? "border-violet-300 bg-violet-600 text-white shadow-sm shadow-violet-200"
+                      : "border-gray-200 bg-white text-gray-600 hover:border-violet-200 hover:bg-violet-50",
+                  ].join(" ")}
+                >
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
 export default function Cod24SettingsClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -199,7 +308,6 @@ export default function Cod24SettingsClient() {
         address: String(r.address || ""),
         service: String(r.service || ""),
         carrierTypes: carrierTypesFromRecord(r),
-        service: String(r.service || ""),
       }))
     );
     Swal.fire({ icon: "success", title: "ذخیره شد", timer: 1800, showConfirmButton: false });
@@ -215,89 +323,18 @@ export default function Cod24SettingsClient() {
         در این قسمت اطلاعات باید از پنل Cod24 درج شود. اگر یک آدرس API چند سرویس دارد، همه را تیک بزنید.
       </p>
 
-      <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-[11px] text-gray-600">
-            <tr>
-              <th className="px-3 py-2 text-right font-bold">شناسه API (serial)</th>
-              <th className="px-3 py-2 text-right font-bold">عنوان نمایشی</th>
-              <th className="px-3 py-2 text-right font-bold">آدرس</th>
-              <th className="px-3 py-2 text-right font-bold">سرویس</th>
-              <th className="px-3 py-2 w-20" />
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-gray-100">
-            {rows.map((row, index) => (
-              <tr key={index}>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    dir="ltr"
-                    className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                    placeholder="14290"
-                    value={row.serial}
-                    onChange={(e) => updateRow(index, "serial", e.target.value)}
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                    placeholder="انبار بوشهر"
-                    value={row.label}
-                    onChange={(e) => updateRow(index, "label", e.target.value)}
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                    placeholder="خیابان …"
-                    value={row.address}
-                    onChange={(e) => updateRow(index, "address", e.target.value)}
-                  />
-                </td>
-                <td className="px-3 py-2 align-top">
-                  <div className="min-w-[11rem] max-w-[18rem] rounded-lg border border-gray-200 bg-white p-2 space-y-1.5 max-h-36 overflow-y-auto">
-                    {carrierOptions.map((o) => {
-                      const checked = (row.carrierTypes || []).includes(String(o.value));
-                      return (
-                        <label
-                          key={o.value}
-                          className="flex cursor-pointer items-center gap-2 text-[11px] text-gray-800"
-                        >
-                          <input
-                            type="checkbox"
-                            className="h-3.5 w-3.5 rounded border-gray-300"
-                            checked={checked}
-                            onChange={() => toggleRowCarrier(index, o.value)}
-                          />
-                          <span>{o.label}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-                  {row.carrierTypes?.length ? (
-                    <p className="mt-1 text-[10px] text-violet-800">
-                      {row.carrierTypes.length.toLocaleString("fa-IR")} سرویس انتخاب‌شده
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-[10px] text-amber-700">حداقل یک سرویس</p>
-                  )}
-                </td>
-                <td className="px-3 py-2 text-center">
-                  <button
-                    type="button"
-                    className="text-[11px] text-red-600 hover:underline"
-                    onClick={() => removeRow(index)}
-                  >
-                    حذف
-                  </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="space-y-3">
+        {rows.map((row, index) => (
+          <Cod24OriginAddressCard
+            key={index}
+            index={index}
+            row={row}
+            carrierOptions={carrierOptions}
+            onUpdate={updateRow}
+            onToggleCarrier={toggleRowCarrier}
+            onRemove={removeRow}
+          />
+        ))}
       </div>
 
       <div className="flex flex-wrap gap-2 justify-end">

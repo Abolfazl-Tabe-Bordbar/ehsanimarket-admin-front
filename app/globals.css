@@ -508,3 +508,8 @@
       0 2px 4px -2px rgba(202, 133, 73, 0.15);
   }
 }
+
+/* SweetAlert2 above Cod24 purchase modal (z-index 10050) */
+.swal2-container.cod24-swal-above-modal {
+  z-index: 11050 !important;
+}

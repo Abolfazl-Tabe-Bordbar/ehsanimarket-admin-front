@@ -20,6 +20,19 @@ import {
   refreshCod24OrderStatus,
 } from "@/funcs/cod24";
 
+/** Cod24 purchase modal uses z-[10050]; SweetAlert must stack above it. */
+function cod24PanelSwal(options = {}) {
+  const custom =
+    options.customClass && typeof options.customClass === "object" ? options.customClass : {};
+  return Swal.fire({
+    ...options,
+    customClass: {
+      ...custom,
+      container: ["cod24-swal-above-modal", custom.container].filter(Boolean).join(" "),
+    },
+  });
+}
+
 function toLatinDigits(value) {
   return String(value ?? "")
     .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
@@ -64,7 +77,7 @@ async function chooseCarrierForOrigin(types, labelFor) {
     inputOptions[String(t)] = labelFor(t);
   });
 
-  const result = await Swal.fire({
+  const result = await cod24PanelSwal({
     icon: "question",
     title: "انتخاب سرویس حمل",
     text: "این آدرس مبدا بیش از یک سرویس دارد. کدام را برای این سفارش می‌خواهید؟",
@@ -255,7 +268,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
   const queueHandler = async () => {
     if (!configured) {
-      Swal.fire({
+      cod24PanelSwal({
         icon: "warning",
         title: "Cod24 پیکربندی نشده",
         text: "روی سرور API متغیرهای COD24_USERNAME و COD24_PASSWORD را در .env بگذارید.",
@@ -265,7 +278,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     }
 
     if (displaySerial) {
-      Swal.fire({
+      cod24PanelSwal({
         icon: "info",
         title: "قبلاً ثبت شده",
         text: `serial Cod24: ${displaySerial}`,
@@ -274,7 +287,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
 
-    const confirm = await Swal.fire({
+    const confirm = await cod24PanelSwal({
       icon: "question",
       title: "ثبت در صف Cod24",
       html: `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به Cod24 ارسال می‌شود.</p>`,
@@ -285,19 +298,19 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     if (!confirm.isConfirmed) return;
 
     if (!addressOk) {
-      Swal.fire({ icon: "warning", title: "آدرس خالی است", confirmButtonText: "متوجه شدم" });
+      cod24PanelSwal({ icon: "warning", title: "آدرس خالی است", confirmButtonText: "متوجه شدم" });
       return;
     }
     if (!postalOk) {
-      Swal.fire({ icon: "warning", title: "کد پستی باید ۱۰ رقم باشد", confirmButtonText: "متوجه شدم" });
+      cod24PanelSwal({ icon: "warning", title: "کد پستی باید ۱۰ رقم باشد", confirmButtonText: "متوجه شدم" });
       return;
     }
     if (!weightGrams) {
-      Swal.fire({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
+      cod24PanelSwal({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
       return;
     }
     if (!shopAddressSerial) {
-      Swal.fire({
+      cod24PanelSwal({
         icon: "warning",
         title: "آدرس مبدا Cod24 را انتخاب کنید",
         text: shopAddressLoadError || undefined,
@@ -328,11 +341,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
   const estimatePostPrice = async () => {
     if (!cityCode) {
-      Swal.fire({ icon: "warning", title: "کد شهر Cod24 را مشخص کنید", confirmButtonText: "متوجه شدم" });
+      cod24PanelSwal({ icon: "warning", title: "کد شهر Cod24 را مشخص کنید", confirmButtonText: "متوجه شدم" });
       return;
     }
     if (!weightGrams) {
-      Swal.fire({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
+      cod24PanelSwal({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
       return;
     }
     setLoading(true);
