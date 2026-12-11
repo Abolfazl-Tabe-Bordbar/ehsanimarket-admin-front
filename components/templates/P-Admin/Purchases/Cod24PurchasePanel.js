@@ -3,7 +3,10 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
+import CloseIcon from "@mui/icons-material/Close";
+import OpenInNewOutlinedIcon from "@mui/icons-material/OpenInNewOutlined";
 import Swal from "sweetalert2";
+import Loader from "@/components/modules/Loader";
 import {
   getCod24Status,
   getCod24Carriers,
@@ -33,9 +36,28 @@ const FALLBACK_CARRIERS = [
   { value: 8, label: "دیجی‌اکسپرس" },
 ];
 
+function shopAddressLabel(a) {
+  const parts = [a.service, a.label, a.address].filter(Boolean);
+  const main = parts.length ? parts.join(" — ") : `شناسه ${a.serial}`;
+  return `${main} (${a.serial})`;
+}
+
+function Cod24ModalSection({ title, hint, children }) {
+  return (
+    <section className="rounded-xl border border-gray-100 bg-gray-50/80 p-3 space-y-2">
+      <div>
+        <h3 className="text-xs font-bold text-gray-800">{title}</h3>
+        {hint ? <p className="text-[10px] text-gray-500 mt-0.5 leading-5">{hint}</p> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess }) {
   const [configured, setConfigured] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const [serial, setSerial] = useState(purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
   const [carrierType, setCarrierType] = useState(
     purchaseInfo?.cod24_carrier_type ? String(purchaseInfo.cod24_carrier_type) : "1"
@@ -56,7 +78,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shopAddressLoadError, setShopAddressLoadError] = useState("");
 
   const rejectedTab = tabStatus === "not-send";
-  const user = purchaseInfo?.user;
   const postalDigits = toLatinDigits(shipPostal).replace(/\D/g, "");
   const postalOk = postalDigits.length === 10;
   const addressOk = Boolean(String(shipAddress).trim());
@@ -71,6 +92,19 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     const hit = carrierOptions.find((o) => o.value === v);
     return hit?.label || `حامل ${value}`;
   };
+
+  const displaySerial = serial || (purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
+  const statusTitle = purchaseInfo?.cod24_status_title;
+  const removedStatus = /حذف|لغو|انصراف|cancel/i.test(String(statusTitle || ""));
+
+  useEffect(() => {
+    if (!modalOpen) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !loading) setModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [modalOpen, loading]);
 
   useEffect(() => {
     getCod24Status().then((res) => {
@@ -118,7 +152,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   }, [purchaseInfo?.id, purchaseInfo?.total_weight_kg, purchaseInfo?.user]);
 
   useEffect(() => {
-    if (serial || !purchaseInfo?.id) return;
+    if (displaySerial || !purchaseInfo?.id) return;
     const user = purchaseInfo.user;
     if (user?.city || user?.province) {
       setCityQuery([user.province, user.city].filter(Boolean).join(" — "));
@@ -141,7 +175,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
         setCityResolveNote("بر اساس شهر ثبت‌شده در پروفایل مشتری پر شد.");
       }
     });
-  }, [purchaseInfo?.id, purchaseInfo?.cod24_city_code, serial, purchaseInfo?.user]);
+  }, [purchaseInfo?.id, purchaseInfo?.cod24_city_code, displaySerial, purchaseInfo?.user]);
 
   useEffect(() => {
     if (!cityQuery || cityQuery.length < 2) {
@@ -169,11 +203,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
 
-    if (serial) {
+    if (displaySerial) {
       Swal.fire({
         icon: "info",
         title: "قبلاً ثبت شده",
-        text: `serial Cod24: ${serial}`,
+        text: `serial Cod24: ${displaySerial}`,
         confirmButtonText: "باشه",
       });
       return;
@@ -182,7 +216,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     const confirm = await Swal.fire({
       icon: "question",
       title: "ثبت در صف Cod24",
-      html: `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به OrderQueue ارسال می‌شود.</p>`,
+      html: `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به Cod24 ارسال می‌شود.</p>`,
       showCancelButton: true,
       confirmButtonText: "ثبت",
       cancelButtonText: "انصراف",
@@ -251,7 +285,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   };
 
   const refreshStatusHandler = async () => {
-    if (!serial && !purchaseInfo?.cod24_serial) return;
+    if (!displaySerial) return;
     setLoading(true);
     const res = await refreshCod24OrderStatus(purchaseInfo.id);
     setLoading(false);
@@ -265,7 +299,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   };
 
   const carrierHandler = async () => {
-    if (!serial) return;
+    if (!displaySerial) return;
     setLoading(true);
     const carrierBody = { carrierType: parseInt(carrierType, 10) };
     const origin =
@@ -278,266 +312,351 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   };
 
   return (
-    <div className="rounded-xl border border-violet-100 bg-violet-50/50 px-3 py-3 space-y-3">
-      <div className="flex items-center gap-2 text-violet-900">
-        <LocalShippingOutlinedIcon sx={{ fontSize: 18 }} />
-        <p className="text-xs font-bold">ارسال Cod24</p>
-        {configured === false ? (
-          <span className="text-[10px] text-amber-700 mr-auto">غیرفعال (env)</span>
-        ) : null}
-        {serial ? (
-          <span className="text-[10px] text-violet-800 mr-auto text-left" dir="ltr">
-            serial: {serial}
-            {purchaseInfo?.cod24_carrier_type ? (
-              <span className="block font-sans text-[10px] text-gray-600" dir="rtl">
-                حامل: {carrierLabel(purchaseInfo.cod24_carrier_type)}
+    <>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200/80 bg-gradient-to-l from-violet-50 to-white px-3 py-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-800">
+          <LocalShippingOutlinedIcon sx={{ fontSize: 20 }} />
+        </span>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-xs font-bold text-violet-950">ارسال Cod24</p>
+          {configured === false ? (
+            <p className="text-[10px] text-amber-800">اتصال API روی سرور فعال نیست</p>
+          ) : displaySerial ? (
+            <p className="text-[10px] text-gray-600">
+              serial{" "}
+              <span dir="ltr" className="font-mono text-violet-900">
+                {displaySerial}
               </span>
-            ) : null}
-          </span>
-        ) : null}
+              {purchaseInfo?.cod24_carrier_type ? (
+                <span> · {carrierLabel(purchaseInfo.cod24_carrier_type)}</span>
+              ) : null}
+            </p>
+          ) : (
+            <p className="text-[10px] text-gray-500">هنوز در Cod24 ثبت نشده</p>
+          )}
+          {statusTitle ? (
+            <p className={`text-[10px] ${removedStatus ? "text-red-700" : "text-violet-800"}`}>
+              وضعیت: {statusTitle}
+            </p>
+          ) : null}
+          {purchaseInfo?.cod24_last_error ? (
+            <p className="text-[10px] text-red-600 line-clamp-2">{purchaseInfo.cod24_last_error}</p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="admin-btn !py-2 !px-3.5 text-xs !bg-violet-700 !text-white hover:!bg-violet-800 shrink-0 inline-flex items-center gap-1"
+          onClick={() => setModalOpen(true)}
+        >
+          <OpenInNewOutlinedIcon sx={{ fontSize: 16 }} />
+          {displaySerial ? "مدیریت" : "ثبت ارسال"}
+        </button>
       </div>
 
-      {!serial ? (
-        <>
-          <div className="rounded-lg border border-gray-100 bg-white/80 px-3 py-2.5 space-y-2">
-            <p className="text-xs font-bold text-gray-700">
-              آدرس و وزن ارسال
-              <span className="font-normal text-gray-500 mr-1">(پیش‌فرض از پروفایل / سفارش — قابل ویرایش)</span>
-            </p>
-            <label className="block text-[11px] text-gray-600">
-              آدرس دقیق گیرنده
-              <textarea
-                rows={2}
-                className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm resize-y min-h-[52px] ${
-                  addressOk ? "border-gray-200" : "border-red-300"
-                }`}
-                value={shipAddress}
-                onChange={(e) => setShipAddress(e.target.value)}
-                maxLength={250}
-              />
-            </label>
-            <div className="grid gap-2 sm:grid-cols-3">
-              <label className="block text-[11px] text-gray-600">
-                کد پستی
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm ${
-                    postalOk ? "border-gray-200" : "border-red-300"
-                  }`}
-                  value={shipPostal}
-                  onChange={(e) => setShipPostal(e.target.value.replace(/[^\d۰-۹]/g, ""))}
-                  maxLength={10}
-                />
-              </label>
-              <label className="block text-[11px] text-gray-600">
-                موبایل گیرنده
-                <input
-                  type="text"
-                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                  value={shipMobile}
-                  onChange={(e) => setShipMobile(e.target.value)}
-                  maxLength={11}
-                />
-              </label>
-              <label className="block text-[11px] text-gray-600">
-                وزن مرسوله (کیلوگرم)
-                <input
-                  type="number"
-                  min="0.01"
-                  step="0.001"
-                  className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                  value={weightKg}
-                  onChange={(e) => setWeightKg(e.target.value)}
-                />
-                <span className="text-[10px] text-gray-500 mt-0.5 block">
-                  {weightGrams
-                    ? `ارسال به Cod24: ${weightGrams.toLocaleString("fa")} گرم`
-                    : "وزن سفارش خالی است — مقدار را وارد کنید"}
-                </span>
-              </label>
-            </div>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {cityResolveNote ? (
-              <p className="text-[10px] text-violet-800 leading-5 sm:col-span-2">{cityResolveNote}</p>
-            ) : null}
-            <label className="block text-[11px] text-gray-600">
-              شهر Cod24
-              <input
-                type="text"
-                className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                placeholder="جستجو نام شهر..."
-                value={cityQuery}
-                onChange={(e) => setCityQuery(e.target.value)}
-              />
-            </label>
-            <label className="block text-[11px] text-gray-600">
-              کد شهر Cod24
-              <input
-                type="number"
-                className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                placeholder="cityCode"
-                value={cityCode}
-                onChange={(e) => setCityCode(e.target.value)}
-              />
-            </label>
-          </div>
-          {cityHits.length ? (
-            <ul className="max-h-28 overflow-y-auto rounded-lg border border-violet-100 bg-white text-xs divide-y">
-              {cityHits.map((c) => (
-                <li key={c.cityCode}>
-                  <button
-                    type="button"
-                    className="w-full px-2 py-1.5 text-right hover:bg-violet-50"
-                    onClick={() => {
-                      setCityCode(String(c.cityCode));
-                      setCityQuery(`${c.cityName}${c.stateName ? ` — ${c.stateName}` : ""}`);
-                      setCityHits([]);
-                    }}
-                  >
-                    {c.cityName}
-                    {c.stateName ? ` (${c.stateName})` : ""} — {c.cityCode}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <label className="block text-[11px] text-gray-600">
-            آدرس مبدا (انبار Cod24)
-            <select
-              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-              value={shopAddressSerial}
-              onChange={(e) => setShopAddressSerial(e.target.value)}
-              disabled={!shopAddresses.length}
-            >
-              {!shopAddresses.length ? (
-                <option value="">آدرسی از Cod24 دریافت نشد</option>
-              ) : (
-                shopAddresses.map((a) => (
-                  <option key={a.serial} value={String(a.serial)}>
-                    {[a.service, a.label, a.address].filter(Boolean).join(" — ") || `شناسه ${a.serial}`} — serial {a.serial}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
-          {shopAddressLoadError ? (
-            <p className="text-[10px] text-amber-800 leading-5">{shopAddressLoadError}</p>
-          ) : null}
-          {!shopAddresses.length ? (
-            <p className="text-[10px] text-amber-900 leading-5">
-              ابتدا در{" "}
-              <Link href="/p-admin/cod24" className="font-bold text-violet-800 underline">
-                بخش Cod24
-              </Link>{" "}
-              آدرس‌های مبدا را تعریف کنید.
-            </p>
-          ) : null}
-          <label className="block text-[11px] text-gray-600">
-            شرکت حمل‌ونقل
-            <select
-              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-              value={carrierType}
-              onChange={(e) => setCarrierType(e.target.value)}
-            >
-              {carrierOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              className="admin-btn-secondary !py-2 !px-4 text-sm"
-              onClick={estimatePostPrice}
-            >
-              استعلام کرایه پست
-            </button>
-            <button
-              type="button"
-              disabled={loading}
-              className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
-              onClick={queueHandler}
-            >
-              {loading ? "در حال ارسال..." : "ثبت در صف Cod24"}
-            </button>
-          </div>
-          {postQuote ? (
-            <pre className="max-h-32 overflow-auto rounded-lg border border-violet-100 bg-white p-2 text-[10px] text-gray-700 leading-relaxed whitespace-pre-wrap dir-ltr text-left">
-              {typeof postQuote === "string" ? postQuote : JSON.stringify(postQuote, null, 2)}
-            </pre>
-          ) : null}
-        </>
-      ) : (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              disabled={loading}
-              className="admin-btn-secondary !py-2 !px-4 text-sm"
-              onClick={refreshStatusHandler}
-            >
-              استعلام وضعیت Cod24
-            </button>
-          </div>
-          {statusSummary ? (
-            <div
-              className={`rounded-lg border px-3 py-2 text-xs leading-6 ${
-                statusSummary.is_removed
-                  ? "border-red-200 bg-red-50 text-red-900"
-                  : "border-emerald-200 bg-emerald-50 text-emerald-900"
-              }`}
-            >
-              <p className="font-bold">{statusSummary.label}</p>
-              {statusSummary.hint ? <p className="text-[11px] opacity-90">{statusSummary.hint}</p> : null}
-              {statusSummary.barcode ? (
-                <p className="text-[11px] dir-ltr text-left mt-1">بارکد: {statusSummary.barcode}</p>
-              ) : null}
-            </div>
-          ) : null}
-        <div className="flex flex-wrap items-end gap-2">
-          <label className="block text-[11px] text-gray-600 flex-1 min-w-[140px]">
-            تغییر حامل
-            <select
-              className="mt-1 w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-              value={carrierType}
-              onChange={(e) => setCarrierType(e.target.value)}
-            >
-              {carrierOptions.map((o) => (
-                <option key={o.value} value={o.value}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
-          </label>
+      {modalOpen ? (
+        <div
+          className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cod24-ship-modal-title"
+        >
           <button
             type="button"
-            disabled={loading}
-            className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
-            onClick={carrierHandler}
-          >
-            {loading ? "..." : "اعمال حامل"}
-          </button>
-        </div>
-        </div>
-      )}
+            className="absolute inset-0 bg-[#0f2744]/45 backdrop-blur-[2px]"
+            onClick={loading ? undefined : () => setModalOpen(false)}
+            aria-label="بستن"
+          />
+          <div className="relative flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/80 bg-white shadow-[0_24px_64px_-12px_rgba(15,39,68,0.35)]">
+            {loading ? <Loader /> : null}
+            <div className="relative shrink-0 overflow-hidden bg-gradient-to-l from-violet-800 via-[#5b21b6] to-[#4c1d95] px-4 py-4 text-white">
+              <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+                  <LocalShippingOutlinedIcon sx={{ fontSize: 22 }} />
+                </span>
+                <div className="min-w-0">
+                  <h2 id="cod24-ship-modal-title" className="text-sm font-bold">
+                    ارسال Cod24 — سفارش #{purchaseInfo.id}
+                  </h2>
+                  <p className="mt-1 text-[11px] leading-relaxed text-white/80">
+                    آدرس، شهر، مبدا و حامل را تنظیم کنید؛ فرم از کارت سفارش جدا است.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setModalOpen(false)}
+                  className="mr-auto rounded-lg p-1 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-40"
+                  aria-label="بستن"
+                >
+                  <CloseIcon sx={{ fontSize: 20 }} />
+                </button>
+              </div>
+            </div>
 
-      {purchaseInfo?.cod24_status_title ? (
-        <p className="text-[11px] text-violet-900 leading-5">
-          وضعیت Cod24: {purchaseInfo.cod24_status_title}
-          {purchaseInfo.cod24_barcode ? (
-            <span className="block dir-ltr text-left text-[10px] text-gray-600">بارکد: {purchaseInfo.cod24_barcode}</span>
-          ) : null}
-        </p>
-      ) : null}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 admin-scroll-y">
+              {!displaySerial ? (
+                <>
+                  <Cod24ModalSection
+                    title="گیرنده و مرسوله"
+                    hint="پیش‌فرض از پروفایل مشتری — قبل از ثبت قابل ویرایش"
+                  >
+                    <label className="block text-[11px] text-gray-600">
+                      آدرس دقیق گیرنده
+                      <textarea
+                        rows={2}
+                        className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm resize-y min-h-[52px] ${
+                          addressOk ? "border-gray-200 bg-white" : "border-red-300 bg-red-50/30"
+                        }`}
+                        value={shipAddress}
+                        onChange={(e) => setShipAddress(e.target.value)}
+                        maxLength={250}
+                      />
+                    </label>
+                    <div className="grid gap-2 sm:grid-cols-3">
+                      <label className="block text-[11px] text-gray-600">
+                        کد پستی
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm bg-white ${
+                            postalOk ? "border-gray-200" : "border-red-300"
+                          }`}
+                          value={shipPostal}
+                          onChange={(e) => setShipPostal(e.target.value.replace(/[^\d۰-۹]/g, ""))}
+                          maxLength={10}
+                        />
+                      </label>
+                      <label className="block text-[11px] text-gray-600">
+                        موبایل گیرنده
+                        <input
+                          type="text"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          value={shipMobile}
+                          onChange={(e) => setShipMobile(e.target.value)}
+                          maxLength={11}
+                        />
+                      </label>
+                      <label className="block text-[11px] text-gray-600">
+                        وزن (کیلوگرم)
+                        <input
+                          type="number"
+                          min="0.01"
+                          step="0.001"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          value={weightKg}
+                          onChange={(e) => setWeightKg(e.target.value)}
+                        />
+                        <span className="text-[10px] text-gray-500 mt-0.5 block">
+                          {weightGrams
+                            ? `${weightGrams.toLocaleString("fa")} گرم`
+                            : "وزن را وارد کنید"}
+                        </span>
+                      </label>
+                    </div>
+                  </Cod24ModalSection>
 
-      {purchaseInfo?.cod24_last_error ? (
-        <p className="text-[11px] text-red-700 leading-5">{purchaseInfo.cod24_last_error}</p>
+                  <Cod24ModalSection title="شهر مقصد" hint={cityResolveNote || undefined}>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      <label className="block text-[11px] text-gray-600">
+                        جستجوی شهر
+                        <input
+                          type="text"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          placeholder="نام شهر..."
+                          value={cityQuery}
+                          onChange={(e) => setCityQuery(e.target.value)}
+                        />
+                      </label>
+                      <label className="block text-[11px] text-gray-600">
+                        کد شهر
+                        <input
+                          type="number"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          value={cityCode}
+                          onChange={(e) => setCityCode(e.target.value)}
+                        />
+                      </label>
+                    </div>
+                    {cityHits.length ? (
+                      <ul className="max-h-28 overflow-y-auto rounded-lg border border-violet-100 bg-white text-xs divide-y">
+                        {cityHits.map((c) => (
+                          <li key={c.cityCode}>
+                            <button
+                              type="button"
+                              className="w-full px-2 py-1.5 text-right hover:bg-violet-50"
+                              onClick={() => {
+                                setCityCode(String(c.cityCode));
+                                setCityQuery(`${c.cityName}${c.stateName ? ` — ${c.stateName}` : ""}`);
+                                setCityHits([]);
+                              }}
+                            >
+                              {c.cityName}
+                              {c.stateName ? ` (${c.stateName})` : ""} — {c.cityCode}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                  </Cod24ModalSection>
+
+                  <Cod24ModalSection title="مبدا و حامل">
+                    <label className="block text-[11px] text-gray-600">
+                      آدرس مبدا (انبار)
+                      <select
+                        className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                        value={shopAddressSerial}
+                        onChange={(e) => setShopAddressSerial(e.target.value)}
+                        disabled={!shopAddresses.length}
+                      >
+                        {!shopAddresses.length ? (
+                          <option value="">آدرسی تعریف نشده</option>
+                        ) : (
+                          shopAddresses.map((a) => (
+                            <option key={a.serial} value={String(a.serial)}>
+                              {shopAddressLabel(a)}
+                            </option>
+                          ))
+                        )}
+                      </select>
+                    </label>
+                    {shopAddressLoadError ? (
+                      <p className="text-[10px] text-amber-800">{shopAddressLoadError}</p>
+                    ) : null}
+                    {!shopAddresses.length ? (
+                      <p className="text-[10px] text-amber-900">
+                        در{" "}
+                        <Link href="/p-admin/cod24" className="font-bold text-violet-800 underline">
+                          Cod24
+                        </Link>{" "}
+                        آدرس مبدا ثبت کنید.
+                      </p>
+                    ) : null}
+                    <label className="block text-[11px] text-gray-600">
+                      شرکت حمل‌ونقل
+                      <select
+                        className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                        value={carrierType}
+                        onChange={(e) => setCarrierType(e.target.value)}
+                      >
+                        {carrierOptions.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </Cod24ModalSection>
+
+                  {postQuote ? (
+                    <pre className="max-h-28 overflow-auto rounded-lg border border-violet-100 bg-violet-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
+                      {typeof postQuote === "string" ? postQuote : JSON.stringify(postQuote, null, 2)}
+                    </pre>
+                  ) : null}
+                </>
+              ) : (
+                <>
+                  <Cod24ModalSection title="وضعیت فعلی">
+                    <p className="text-xs text-gray-700">
+                      serial:{" "}
+                      <span dir="ltr" className="font-mono font-bold">
+                        {displaySerial}
+                      </span>
+                    </p>
+                    {statusSummary ? (
+                      <div
+                        className={`rounded-lg border px-3 py-2 text-xs ${
+                          statusSummary.is_removed
+                            ? "border-red-200 bg-red-50 text-red-900"
+                            : "border-emerald-200 bg-emerald-50 text-emerald-900"
+                        }`}
+                      >
+                        <p className="font-bold">{statusSummary.label}</p>
+                        {statusSummary.hint ? <p className="text-[11px] opacity-90">{statusSummary.hint}</p> : null}
+                        {statusSummary.barcode ? (
+                          <p className="text-[11px] dir-ltr text-left mt-1">بارکد: {statusSummary.barcode}</p>
+                        ) : null}
+                      </div>
+                    ) : statusTitle ? (
+                      <p className={`text-xs ${removedStatus ? "text-red-700" : "text-violet-900"}`}>{statusTitle}</p>
+                    ) : null}
+                    {purchaseInfo?.cod24_barcode ? (
+                      <p className="text-[11px] dir-ltr text-left text-gray-600">بارکد: {purchaseInfo.cod24_barcode}</p>
+                    ) : null}
+                  </Cod24ModalSection>
+
+                  <Cod24ModalSection title="تغییر حامل">
+                    <div className="flex flex-wrap items-end gap-2">
+                      <label className="block text-[11px] text-gray-600 flex-1 min-w-[140px]">
+                        حامل
+                        <select
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          value={carrierType}
+                          onChange={(e) => setCarrierType(e.target.value)}
+                        >
+                          {carrierOptions.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        disabled={loading}
+                        className="admin-btn-secondary !py-2 !px-4 text-sm"
+                        onClick={carrierHandler}
+                      >
+                        اعمال حامل
+                      </button>
+                    </div>
+                  </Cod24ModalSection>
+                </>
+              )}
+            </div>
+
+            <div className="shrink-0 flex flex-wrap gap-2 border-t border-gray-100 bg-gray-50/90 p-3">
+              {!displaySerial ? (
+                <>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    className="admin-btn-secondary !py-2 !px-4 text-sm flex-1 sm:flex-none"
+                    onClick={estimatePostPrice}
+                  >
+                    استعلام کرایه
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 flex-1 sm:flex-none"
+                    onClick={queueHandler}
+                  >
+                    ثبت در Cod24
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  disabled={loading}
+                  className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 w-full sm:w-auto"
+                  onClick={refreshStatusHandler}
+                >
+                  استعلام وضعیت
+                </button>
+              )}
+              <button
+                type="button"
+                disabled={loading}
+                className="admin-btn-secondary !py-2 !px-4 text-sm mr-auto"
+                onClick={() => setModalOpen(false)}
+              >
+                بستن
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
-    </div>
+    </>
   );
 }
