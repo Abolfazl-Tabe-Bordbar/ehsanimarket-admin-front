@@ -416,7 +416,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
               ) : (
                 shopAddresses.map((a) => (
                   <option key={a.serial} value={String(a.serial)}>
-                    {a.label} — serial {a.serial}
+                    {[a.service, a.label, a.address].filter(Boolean).join(" — ") || `شناسه ${a.serial}`} — serial {a.serial}
                   </option>
                 ))
               )}

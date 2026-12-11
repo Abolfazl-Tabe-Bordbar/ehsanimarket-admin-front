@@ -12,7 +12,7 @@ import {
 } from "@/funcs/cod24";
 
 function emptyRow() {
-  return { serial: "", label: "" };
+  return { serial: "", label: "", address: "", service: "" };
 }
 
 export default function Cod24SettingsClient() {
@@ -33,7 +33,16 @@ export default function Cod24SettingsClient() {
     setConfigured(Boolean(statusRes?.body?.configured));
     setWebhookUrl(statusRes?.body?.webhook_public_url || "");
     const list = Array.isArray(configRes?.data) ? configRes.data : [];
-    setRows(list.length ? list.map((r) => ({ serial: String(r.serial), label: String(r.label || "") })) : [emptyRow()]);
+    setRows(
+      list.length
+        ? list.map((r) => ({
+            serial: String(r.serial),
+            label: String(r.label || ""),
+            address: String(r.address || ""),
+            service: String(r.service || ""),
+          }))
+        : [emptyRow()]
+    );
     setLogs(Array.isArray(logsRes?.data) ? logsRes.data : []);
     setLoading(false);
   }, []);
@@ -57,6 +66,8 @@ export default function Cod24SettingsClient() {
       .map((r) => ({
         serial: parseInt(String(r.serial).trim(), 10),
         label: String(r.label || "").trim(),
+        address: String(r.address || "").trim(),
+        service: String(r.service || "").trim(),
       }))
       .filter((r) => Number.isFinite(r.serial) && r.serial > 0 && r.label);
 
@@ -84,7 +95,14 @@ export default function Cod24SettingsClient() {
     setSaving(false);
     if (!res?.status) return;
 
-    setRows(res.data.map((r) => ({ serial: String(r.serial), label: String(r.label || "") })));
+    setRows(
+      res.data.map((r) => ({
+        serial: String(r.serial),
+        label: String(r.label || ""),
+        address: String(r.address || ""),
+        service: String(r.service || ""),
+      }))
+    );
     Swal.fire({ icon: "success", title: "ذخیره شد", timer: 1800, showConfirmButton: false });
   };
 
@@ -95,9 +113,7 @@ export default function Cod24SettingsClient() {
       <CardHeader configured={configured} />
 
       <p className="text-xs leading-6 text-gray-600">
-        از پنل Cod24 برای هر آدرس مبدا (پست، تیپاکس، …) ستون <strong>«شناسه آدرس (API)»</strong> را بردارید —
-        نه serial فروشگاه در getInfo. اگر حامل «پست» است، آدرس مبدا باید در Cod24 برای پست فعال باشد. هنگام ثبت
-        سفارش از همین لیست انتخاب کنید.
+        در این قسمت اطلاعات باید از پنل Cod24 درج شود.
       </p>
 
       <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
@@ -106,6 +122,8 @@ export default function Cod24SettingsClient() {
             <tr>
               <th className="px-3 py-2 text-right font-bold">شناسه API (serial)</th>
               <th className="px-3 py-2 text-right font-bold">عنوان نمایشی</th>
+              <th className="px-3 py-2 text-right font-bold">آدرس</th>
+              <th className="px-3 py-2 text-right font-bold">سرویس</th>
               <th className="px-3 py-2 w-20" />
             </tr>
           </thead>
@@ -126,9 +144,27 @@ export default function Cod24SettingsClient() {
                   <input
                     type="text"
                     className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
-                    placeholder="تیپاکس — انبار اصلی"
+                    placeholder="انبار بوشهر"
                     value={row.label}
                     onChange={(e) => updateRow(index, "label", e.target.value)}
+                  />
+                </td>
+                <td className="px-3 py-2">
+                  <input
+                    type="text"
+                    className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                    placeholder="خیابان …"
+                    value={row.address}
+                    onChange={(e) => updateRow(index, "address", e.target.value)}
+                  />
+                </td>
+                <td className="px-3 py-2">
+                  <input
+                    type="text"
+                    className="w-full rounded-lg border border-gray-200 px-2 py-1.5 text-sm"
+                    placeholder="پست"
+                    value={row.service}
+                    onChange={(e) => updateRow(index, "service", e.target.value)}
                   />
                 </td>
                 <td className="px-3 py-2 text-center">
