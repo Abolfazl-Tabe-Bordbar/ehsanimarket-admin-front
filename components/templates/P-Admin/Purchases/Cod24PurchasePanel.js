@@ -43,6 +43,12 @@ function shopAddressLabel(a) {
   return `${main} (${a.serial})`;
 }
 
+function carrierTypeFromOrigin(addresses, serial) {
+  const hit = addresses.find((a) => String(a.serial) === String(serial));
+  const n = parseInt(hit?.carrierType, 10);
+  return Number.isFinite(n) && n > 0 ? String(n) : null;
+}
+
 function Cod24ModalSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-gray-100 bg-gray-50/80 p-3 space-y-2">
@@ -144,8 +150,16 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           ? String(res.data[0].serial)
           : "";
       setShopAddressSerial(first);
+      const carrierFromOrigin = carrierTypeFromOrigin(res.data, first);
+      if (carrierFromOrigin) setCarrierType(carrierFromOrigin);
     });
   }, [purchaseInfo?.cod24_carrier_type, purchaseInfo?.cod24_shop_address_serial]);
+
+  const onShopOriginChange = (value) => {
+    setShopAddressSerial(value);
+    const autoCarrier = carrierTypeFromOrigin(shopAddresses, value);
+    if (autoCarrier) setCarrierType(autoCarrier);
+  };
 
   useEffect(() => {
     if (!purchaseInfo?.id) return;
@@ -480,7 +494,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                       <select
                         className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
                         value={shopAddressSerial}
-                        onChange={(e) => setShopAddressSerial(e.target.value)}
+                        onChange={(e) => onShopOriginChange(e.target.value)}
                         disabled={!shopAddresses.length}
                       >
                         {!shopAddresses.length ? (
@@ -519,6 +533,9 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                           </option>
                         ))}
                       </select>
+                      <span className="text-[10px] text-violet-800 mt-0.5 block">
+                        با انتخاب آدرس مبدا از تنظیمات Cod24 پر می‌شود؛ در صورت نیاز دستی عوض کنید.
+                      </span>
                     </label>
                   </Cod24ModalSection>
 
