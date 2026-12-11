@@ -11,7 +11,10 @@ import Loader from "@/components/modules/Loader";
 import { TopRightToast } from "@/components/modules/Toast";
 import { adminTicketFileUrl, getAdminTicket, replyAdminTicket, sendTicketUserSms, updateTicket } from "@/funcs/support";
 import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
-import Swal from "sweetalert2";
+import PhoneIphoneOutlinedIcon from "@mui/icons-material/PhoneIphoneOutlined";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
+import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import {
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
@@ -27,6 +30,146 @@ const MAX_FILES = 3;
 const MAX_MB = 5;
 const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
 const ORDER_STATUS = { 0: "در انتظار پرداخت", 1: "پرداخت‌شده", 2: "لغوشده" };
+const SMS_OPT_OUT_LEN = 6;
+
+function insertAtCursor(field, snippet, onChange) {
+  const value = field.value;
+  const start = field.selectionStart ?? value.length;
+  const end = field.selectionEnd ?? value.length;
+  const before = value.slice(0, start);
+  const after = value.slice(end);
+  const lead = before && !/\s$/.test(before) ? " " : "";
+  const trail = after && !/^\s/.test(after) ? " " : "";
+  const insert = `${lead}${snippet}${trail}`;
+  const next = before + insert + after;
+  const caret = before.length + insert.length;
+  onChange(next);
+  field.focus();
+  requestAnimationFrame(() => field.setSelectionRange(caret, caret));
+}
+
+function TicketCustomerSmsModal({ open, onClose, phone, customerName, value, onChange, onSend, sending }) {
+  const textareaRef = useRef(null);
+  if (!open) return null;
+
+  const totalLen = value.length + (/\nلغو11\s*$/i.test(value.trim()) ? 0 : SMS_OPT_OUT_LEN);
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="ticket-sms-modal-title">
+      <button
+        type="button"
+        className="absolute inset-0 bg-[#0f2744]/45 backdrop-blur-[2px]"
+        onClick={sending ? undefined : onClose}
+        aria-label="بستن"
+      />
+      <div className="relative w-full max-w-lg overflow-hidden rounded-2xl border border-white/80 bg-white shadow-[0_24px_64px_-12px_rgba(15,39,68,0.35)]">
+        <div className="relative overflow-hidden bg-gradient-to-l from-brand-navy via-[#1a3560] to-[#243b6b] px-5 py-5 text-white">
+          <div className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full bg-[#CA8549]/25 blur-2xl" />
+          <div className="relative flex items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+              <SmsOutlinedIcon sx={{ fontSize: 26 }} />
+            </span>
+            <div className="min-w-0 pt-0.5">
+              <h2 id="ticket-sms-modal-title" className="text-base font-bold leading-snug">
+                ارسال پیامک به مشتری
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-white/75">
+                پیام مستقیم به موبایل مشتری — جدا از پاسخ داخل تیکت
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={sending}
+              className="mr-auto rounded-lg p-1 text-white/70 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
+              aria-label="بستن"
+            >
+              <CloseIcon sx={{ fontSize: 20 }} />
+            </button>
+          </div>
+        </div>
+
+        <div className="space-y-4 p-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-xs font-medium text-gray-800">
+              <PhoneIphoneOutlinedIcon sx={{ fontSize: 16 }} className="text-[#CA8549]" />
+              <span className="text-gray-500">گیرنده</span>
+              <span dir="ltr" className="font-bold tracking-wide">
+                {phone}
+              </span>
+            </span>
+            {customerName ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-brand-navy/5 px-2.5 py-1 text-[11px] text-brand-navy">
+                <PersonOutlineIcon sx={{ fontSize: 14 }} />
+                {customerName}
+              </span>
+            ) : null}
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="ticket-sms-body" className="text-xs font-bold text-gray-700">
+                متن پیامک
+              </label>
+              <button
+                type="button"
+                className="rounded-lg border border-dashed border-[#CA8549]/40 bg-[#CA8549]/5 px-2 py-1 text-[11px] font-bold text-[#a56a38] transition hover:bg-[#CA8549]/10"
+                onClick={() => {
+                  const field = textareaRef.current;
+                  if (field) insertAtCursor(field, "fullname", onChange);
+                  else onChange(value ? `${value} fullname` : "fullname");
+                }}
+              >
+                + fullname
+              </button>
+            </div>
+            <textarea
+              id="ticket-sms-body"
+              ref={textareaRef}
+              rows={5}
+              maxLength={900}
+              className="admin-input !rounded-xl !leading-7 resize-y min-h-[140px]"
+              placeholder="مثال: fullname عزیز، برای پیگیری تیکت با شما تماس گرفتیم..."
+              value={value}
+              onChange={(e) => onChange(e.target.value)}
+              disabled={sending}
+            />
+            <p className="text-left text-[11px] tabular-nums text-gray-400 dir-ltr">
+              ~{totalLen.toLocaleString("fa-IR")} نویسه با احتساب لغو11
+            </p>
+          </div>
+
+          <div className="flex gap-2 rounded-xl border border-amber-200/80 bg-gradient-to-l from-amber-50 to-orange-50/40 px-3 py-2.5 text-xs leading-6 text-amber-950">
+            <InfoOutlinedIcon sx={{ fontSize: 18 }} className="shrink-0 text-amber-600 mt-0.5" />
+            <span>
+              عبارت <strong className="font-bold">لغو11</strong> به‌صورت خودکار در خط بعد به انتهای پیام اضافه می‌شود.
+            </span>
+          </div>
+
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+            <button
+              type="button"
+              className="admin-btn-secondary w-full sm:w-auto justify-center"
+              onClick={onClose}
+              disabled={sending}
+            >
+              انصراف
+            </button>
+            <button
+              type="button"
+              className="admin-btn-primary w-full sm:w-auto inline-flex items-center justify-center gap-1.5 !px-6"
+              disabled={sending || !value.trim()}
+              onClick={onSend}
+            >
+              <SendRoundedIcon sx={{ fontSize: 18 }} />
+              {sending ? "در حال ارسال..." : "ارسال پیامک"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 function Attachments({ ticketId, files = [], dark }) {
   if (!files.length) return null;
@@ -80,6 +223,9 @@ function TicketDetail({ ticketId }) {
   const [isInternal, setIsInternal] = useState(false);
   const [nextStatus, setNextStatus] = useState("waiting_customer");
   const [busy, setBusy] = useState(false);
+  const [smsModalOpen, setSmsModalOpen] = useState(false);
+  const [smsModalText, setSmsModalText] = useState("");
+  const [smsSending, setSmsSending] = useState(false);
   const fileRef = useRef(null);
   const bottomRef = useRef(null);
 
@@ -115,27 +261,29 @@ function TicketDetail({ ticketId }) {
     setFiles(next);
   };
 
-  const sendSmsToUser = async () => {
+  const openSmsModal = () => {
     const phone = data?.ticket?.user?.phone_number;
     if (!phone) {
       TopRightToast.fire({ icon: "error", title: "شماره موبایل مشتری موجود نیست" });
       return;
     }
-    const { value, isConfirmed } = await Swal.fire({
-      title: "ارسال پیامک به مشتری",
-      html: `<p class="text-sm text-gray-600 mb-2">گیرنده: <span dir="ltr">${phone}</span></p>`,
-      input: "textarea",
-      inputPlaceholder: "متن پیامک... (می‌توانید از fullname برای نام مشتری استفاده کنید)",
-      footer: '<span class="text-xs text-gray-500">عبارت «لغو11» به‌صورت خودکار به انتهای پیام اضافه می‌شود.</span>',
-      showCancelButton: true,
-      confirmButtonText: "ارسال پیامک",
-      cancelButtonText: "انصراف",
-      inputValidator: (v) => (!v?.trim() ? "متن پیام الزامی است" : undefined),
-    });
-    if (!isConfirmed || !value?.trim()) return;
-    setBusy(true);
-    await sendTicketUserSms(ticketId, { message: value.trim() });
-    setBusy(false);
+    setSmsModalText("");
+    setSmsModalOpen(true);
+  };
+
+  const submitTicketSms = async () => {
+    const text = smsModalText.trim();
+    if (!text) {
+      TopRightToast.fire({ icon: "warning", title: "متن پیام الزامی است" });
+      return;
+    }
+    setSmsSending(true);
+    const res = await sendTicketUserSms(ticketId, { message: text });
+    setSmsSending(false);
+    if (res?.status) {
+      setSmsModalOpen(false);
+      setSmsModalText("");
+    }
   };
 
   const send = async (event) => {
@@ -171,8 +319,21 @@ function TicketDetail({ ticketId }) {
     ? (new Date(ticket.first_response_at) - new Date(ticket.createdAt)) / 60000
     : null;
 
+  const smsPhone = data?.ticket?.user?.phone_number;
+  const smsCustomerName = data?.ticket?.user?.name;
+
   return (
     <div className="grid gap-4 xl:grid-cols-[1fr_320px]">
+      <TicketCustomerSmsModal
+        open={smsModalOpen}
+        onClose={() => !smsSending && setSmsModalOpen(false)}
+        phone={smsPhone}
+        customerName={smsCustomerName}
+        value={smsModalText}
+        onChange={setSmsModalText}
+        onSend={submitTicketSms}
+        sending={smsSending}
+      />
       {busy && <Loader />}
 
       <div className="space-y-4 min-w-0">
@@ -380,7 +541,7 @@ function TicketDetail({ ticketId }) {
           <button
             type="button"
             className="admin-btn-secondary w-full inline-flex items-center justify-center gap-1.5 text-xs"
-            onClick={sendSmsToUser}
+            onClick={openSmsModal}
             disabled={!ticket.user?.phone_number}
           >
             <SmsOutlinedIcon sx={{ fontSize: 16 }} />
