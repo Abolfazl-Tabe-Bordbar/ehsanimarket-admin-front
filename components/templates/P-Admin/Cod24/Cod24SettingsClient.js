@@ -304,15 +304,6 @@ function formatWhen(value) {
   return date.toLocaleString("fa-IR");
 }
 
-function formatWebhookBody(raw) {
-  if (!raw) return "";
-  try {
-    return JSON.stringify(JSON.parse(raw), null, 2);
-  } catch {
-    return String(raw);
-  }
-}
-
 function WebhookNoteBadge({ note }) {
   const label = NOTE_LABELS[note] || note || "—";
   const cls = NOTE_BADGE_CLASS[note] || "bg-violet-50 text-violet-900 ring-violet-200";
@@ -416,7 +407,7 @@ function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
       {logs.length ? (
         <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
           <div className="max-h-[min(70vh,36rem)] overflow-auto">
-            <table className="w-full min-w-[52rem] text-sm">
+            <table className="w-full min-w-[44rem] text-sm">
               <thead className="sticky top-0 z-[1] bg-gray-50 text-[11px] text-gray-600 shadow-[0_1px_0_#e5e7eb]">
                 <tr>
                   <th className="px-3 py-2.5 text-right font-bold">زمان</th>
@@ -425,7 +416,6 @@ function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
                   <th className="px-3 py-2.5 text-right font-bold">serial</th>
                   <th className="px-3 py-2.5 text-right font-bold">وضعیت</th>
                   <th className="px-3 py-2.5 text-right font-bold">بارکد</th>
-                  <th className="px-3 py-2.5 text-right font-bold w-28">بدنه</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -457,28 +447,11 @@ function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
                       <td className="px-3 py-2.5 text-xs text-gray-700" dir="ltr">
                         {log.barcode || "—"}
                       </td>
-                      <td className="px-3 py-2.5">
-                        {log.body ? (
-                          <details className="group">
-                            <summary className="cursor-pointer list-none text-[11px] font-bold text-violet-800 hover:text-violet-950">
-                              <span className="group-open:hidden">نمایش JSON</span>
-                              <span className="hidden group-open:inline">بستن</span>
-                            </summary>
-                            <pre
-                              className="mt-2 max-h-48 overflow-auto rounded-lg border border-violet-100 bg-violet-50/40 p-2 text-left text-[10px] leading-5 text-gray-700 whitespace-pre-wrap break-all dir-ltr"
-                            >
-                              {formatWebhookBody(log.body)}
-                            </pre>
-                          </details>
-                        ) : (
-                          <span className="text-[11px] text-gray-400">—</span>
-                        )}
-                      </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="px-3 py-10 text-center text-xs text-gray-500">
+                    <td colSpan={6} className="px-3 py-10 text-center text-xs text-gray-500">
                       با فیلتر فعلی موردی نیست.
                     </td>
                   </tr>
