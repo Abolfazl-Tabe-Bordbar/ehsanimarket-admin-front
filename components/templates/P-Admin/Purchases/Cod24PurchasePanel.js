@@ -1,12 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import CircularProgress from "@mui/material/CircularProgress";
 import Link from "next/link";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import CloseIcon from "@mui/icons-material/Close";
 import OpenInNewOutlinedIcon from "@mui/icons-material/OpenInNewOutlined";
 import Swal from "sweetalert2";
-import Loader from "@/components/modules/Loader";
 import {
   getCod24Status,
   getCod24Carriers,
@@ -99,11 +100,16 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
   useEffect(() => {
     if (!modalOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e) => {
       if (e.key === "Escape" && !loading) setModalOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [modalOpen, loading]);
 
   useEffect(() => {
@@ -311,90 +317,58 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     if (res?.status) onSuccess?.();
   };
 
-  return (
-    <>
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200/80 bg-gradient-to-l from-violet-50 to-white px-3 py-2.5">
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-800">
-          <LocalShippingOutlinedIcon sx={{ fontSize: 20 }} />
-        </span>
-        <div className="min-w-0 flex-1 space-y-0.5">
-          <p className="text-xs font-bold text-violet-950">ارسال Cod24</p>
-          {configured === false ? (
-            <p className="text-[10px] text-amber-800">اتصال API روی سرور فعال نیست</p>
-          ) : displaySerial ? (
-            <p className="text-[10px] text-gray-600">
-              serial{" "}
-              <span dir="ltr" className="font-mono text-violet-900">
-                {displaySerial}
-              </span>
-              {purchaseInfo?.cod24_carrier_type ? (
-                <span> · {carrierLabel(purchaseInfo.cod24_carrier_type)}</span>
-              ) : null}
-            </p>
-          ) : (
-            <p className="text-[10px] text-gray-500">هنوز در Cod24 ثبت نشده</p>
-          )}
-          {statusTitle ? (
-            <p className={`text-[10px] ${removedStatus ? "text-red-700" : "text-violet-800"}`}>
-              وضعیت: {statusTitle}
-            </p>
-          ) : null}
-          {purchaseInfo?.cod24_last_error ? (
-            <p className="text-[10px] text-red-600 line-clamp-2">{purchaseInfo.cod24_last_error}</p>
-          ) : null}
-        </div>
+  const modal =
+    modalOpen &&
+    typeof document !== "undefined" &&
+    createPortal(
+      <div
+        className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-5"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cod24-ship-modal-title"
+      >
         <button
           type="button"
-          className="admin-btn !py-2 !px-3.5 text-xs !bg-violet-700 !text-white hover:!bg-violet-800 shrink-0 inline-flex items-center gap-1"
-          onClick={() => setModalOpen(true)}
-        >
-          <OpenInNewOutlinedIcon sx={{ fontSize: 16 }} />
-          {displaySerial ? "مدیریت" : "ثبت ارسال"}
-        </button>
-      </div>
-
-      {modalOpen ? (
-        <div
-          className="fixed inset-0 z-[10050] flex items-end sm:items-center justify-center p-0 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="cod24-ship-modal-title"
-        >
-          <button
-            type="button"
-            className="absolute inset-0 bg-[#0f2744]/45 backdrop-blur-[2px]"
-            onClick={loading ? undefined : () => setModalOpen(false)}
-            aria-label="بستن"
-          />
-          <div className="relative flex max-h-[min(92vh,720px)] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/80 bg-white shadow-[0_24px_64px_-12px_rgba(15,39,68,0.35)]">
-            {loading ? <Loader /> : null}
-            <div className="relative shrink-0 overflow-hidden bg-gradient-to-l from-violet-800 via-[#5b21b6] to-[#4c1d95] px-4 py-4 text-white">
-              <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
-              <div className="relative flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
-                  <LocalShippingOutlinedIcon sx={{ fontSize: 22 }} />
-                </span>
-                <div className="min-w-0">
-                  <h2 id="cod24-ship-modal-title" className="text-sm font-bold">
-                    ارسال Cod24 — سفارش #{purchaseInfo.id}
-                  </h2>
-                  <p className="mt-1 text-[11px] leading-relaxed text-white/80">
-                    آدرس، شهر، مبدا و حامل را تنظیم کنید؛ فرم از کارت سفارش جدا است.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => setModalOpen(false)}
-                  className="mr-auto rounded-lg p-1 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-40"
-                  aria-label="بستن"
-                >
-                  <CloseIcon sx={{ fontSize: 20 }} />
-                </button>
-              </div>
+          className="absolute inset-0 bg-[#0f2744]/45 backdrop-blur-[2px]"
+          onClick={loading ? undefined : () => setModalOpen(false)}
+          aria-label="بستن"
+        />
+        <div className="relative flex h-[min(92vh,760px)] w-full max-w-[min(96vw,52rem)] flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl border border-white/80 bg-white shadow-[0_24px_64px_-12px_rgba(15,39,68,0.35)]">
+          {loading ? (
+            <div
+              className="absolute inset-0 z-30 flex items-center justify-center bg-white/65 backdrop-blur-[1px]"
+              aria-busy="true"
+            >
+              <CircularProgress size={36} sx={{ color: "#5b21b6" }} />
             </div>
+          ) : null}
+          <header className="relative z-20 shrink-0 border-b border-violet-900/20 bg-gradient-to-l from-violet-800 via-[#5b21b6] to-[#4c1d95] px-5 py-4 text-white">
+            <div className="pointer-events-none absolute -left-6 -top-6 h-24 w-24 rounded-full bg-white/10 blur-2xl" />
+            <div className="relative flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/20">
+                <LocalShippingOutlinedIcon sx={{ fontSize: 22 }} />
+              </span>
+              <div className="min-w-0">
+                <h2 id="cod24-ship-modal-title" className="text-base font-bold">
+                  ارسال Cod24 — سفارش #{purchaseInfo.id}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-white/80">
+                  آدرس، شهر، مبدا و حامل را تنظیم کنید؛ فرم از کارت سفارش جدا است.
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => setModalOpen(false)}
+                className="mr-auto rounded-lg p-1 text-white/75 hover:bg-white/10 hover:text-white disabled:opacity-40"
+                aria-label="بستن"
+              >
+                <CloseIcon sx={{ fontSize: 20 }} />
+              </button>
+            </div>
+          </header>
 
-            <div className="flex-1 overflow-y-auto p-4 space-y-3 admin-scroll-y">
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden p-5 space-y-4 admin-scroll-y">
               {!displaySerial ? (
                 <>
                   <Cod24ModalSection
@@ -615,7 +589,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
               )}
             </div>
 
-            <div className="shrink-0 flex flex-wrap gap-2 border-t border-gray-100 bg-gray-50/90 p-3">
+          <footer className="relative z-20 shrink-0 flex flex-wrap gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3">
               {!displaySerial ? (
                 <>
                   <button
@@ -645,18 +619,62 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                   استعلام وضعیت
                 </button>
               )}
-              <button
-                type="button"
-                disabled={loading}
-                className="admin-btn-secondary !py-2 !px-4 text-sm mr-auto"
-                onClick={() => setModalOpen(false)}
-              >
-                بستن
-              </button>
-            </div>
-          </div>
+            <button
+              type="button"
+              disabled={loading}
+              className="admin-btn-secondary !py-2 !px-4 text-sm mr-auto"
+              onClick={() => setModalOpen(false)}
+            >
+              بستن
+            </button>
+          </footer>
         </div>
-      ) : null}
+      </div>,
+      document.body
+    );
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-200/80 bg-gradient-to-l from-violet-50 to-white px-3 py-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-violet-800">
+          <LocalShippingOutlinedIcon sx={{ fontSize: 20 }} />
+        </span>
+        <div className="min-w-0 flex-1 space-y-0.5">
+          <p className="text-xs font-bold text-violet-950">ارسال Cod24</p>
+          {configured === false ? (
+            <p className="text-[10px] text-amber-800">اتصال API روی سرور فعال نیست</p>
+          ) : displaySerial ? (
+            <p className="text-[10px] text-gray-600">
+              serial{" "}
+              <span dir="ltr" className="font-mono text-violet-900">
+                {displaySerial}
+              </span>
+              {purchaseInfo?.cod24_carrier_type ? (
+                <span> · {carrierLabel(purchaseInfo.cod24_carrier_type)}</span>
+              ) : null}
+            </p>
+          ) : (
+            <p className="text-[10px] text-gray-500">هنوز در Cod24 ثبت نشده</p>
+          )}
+          {statusTitle ? (
+            <p className={`text-[10px] ${removedStatus ? "text-red-700" : "text-violet-800"}`}>
+              وضعیت: {statusTitle}
+            </p>
+          ) : null}
+          {purchaseInfo?.cod24_last_error ? (
+            <p className="text-[10px] text-red-600 line-clamp-2">{purchaseInfo.cod24_last_error}</p>
+          ) : null}
+        </div>
+        <button
+          type="button"
+          className="admin-btn !py-2 !px-3.5 text-xs !bg-violet-700 !text-white hover:!bg-violet-800 shrink-0 inline-flex items-center gap-1"
+          onClick={() => setModalOpen(true)}
+        >
+          <OpenInNewOutlinedIcon sx={{ fontSize: 16 }} />
+          {displaySerial ? "مدیریت" : "ثبت ارسال"}
+        </button>
+      </div>
+      {modal}
     </>
   );
 }
