@@ -29,7 +29,8 @@ async function request(path, options = {}, { toast = false } = {}) {
 
 export const getCod24Status = () => request("/cod24/status");
 
-export const getCod24WebhookLogs = () => request("/cod24/webhook-logs");
+export const getCod24WebhookLogs = (limit = 1000) =>
+  request(`/cod24/webhook-logs?limit=${encodeURIComponent(String(limit))}`);
 
 export const getCod24Carriers = () => request("/cod24/carriers");
 

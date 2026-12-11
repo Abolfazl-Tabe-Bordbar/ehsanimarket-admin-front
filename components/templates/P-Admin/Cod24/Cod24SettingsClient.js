@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import Loader from "@/components/modules/Loader";
@@ -278,6 +278,25 @@ const NOTE_LABELS = {
   error: "خطا هنگام پردازش",
 };
 
+const NOTE_BADGE_CLASS = {
+  applied: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+  no_order: "bg-amber-50 text-amber-900 ring-amber-200",
+  verify: "bg-sky-50 text-sky-900 ring-sky-200",
+  empty: "bg-gray-100 text-gray-700 ring-gray-200",
+  error: "bg-rose-50 text-rose-800 ring-rose-200",
+};
+
+const NOTE_FILTER_OPTIONS = [
+  { value: "all", label: "همه نتایج" },
+  { value: "applied", label: NOTE_LABELS.applied },
+  { value: "no_order", label: NOTE_LABELS.no_order },
+  { value: "verify", label: NOTE_LABELS.verify },
+  { value: "error", label: NOTE_LABELS.error },
+  { value: "empty", label: NOTE_LABELS.empty },
+];
+
+const WEBHOOK_LOG_DISPLAY_LIMIT = 1000;
+
 function formatWhen(value) {
   if (!value) return "—";
   const date = new Date(value);
@@ -285,68 +304,191 @@ function formatWhen(value) {
   return date.toLocaleString("fa-IR");
 }
 
-function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
+function formatWebhookBody(raw) {
+  if (!raw) return "";
+  try {
+    return JSON.stringify(JSON.parse(raw), null, 2);
+  } catch {
+    return String(raw);
+  }
+}
+
+function WebhookNoteBadge({ note }) {
+  const label = NOTE_LABELS[note] || note || "—";
+  const cls = NOTE_BADGE_CLASS[note] || "bg-violet-50 text-violet-900 ring-violet-200";
   return (
-    <section className="space-y-3 border-t border-gray-100 pt-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="text-sm font-bold text-[#253c8a]">درخواست‌های وب‌هوک</h3>
-        <button type="button" className="admin-btn-secondary mr-auto" onClick={onRefresh}>
+    <span className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-inset ${cls}`}>
+      {label}
+    </span>
+  );
+}
+
+function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
+  const [noteFilter, setNoteFilter] = useState("all");
+  const [query, setQuery] = useState("");
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return logs.filter((log) => {
+      if (noteFilter !== "all" && log.note !== noteFilter) return false;
+      if (!q) return true;
+      const hay = [
+        log.serial,
+        log.barcode,
+        log.shop_order_id,
+        log.order_id,
+        log.status_title,
+        log.body,
+        NOTE_LABELS[log.note],
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [logs, noteFilter, query]);
+
+  const copyWebhookUrl = async () => {
+    if (!webhookUrl) return;
+    try {
+      await navigator.clipboard.writeText(webhookUrl);
+      Swal.fire({ icon: "success", title: "آدرس کپی شد", timer: 1200, showConfirmButton: false });
+    } catch {
+      Swal.fire({ icon: "info", title: "کپی نشد", text: webhookUrl, confirmButtonText: "بستن" });
+    }
+  };
+
+  return (
+    <section className="mt-6 space-y-3 rounded-2xl border border-violet-100 bg-gradient-to-b from-violet-50/60 to-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-1">
+          <h3 className="text-sm font-bold text-[#253c8a]">درخواست‌های وب‌هوک</h3>
+          <p className="text-xs leading-6 text-gray-600">
+            تا {WEBHOOK_LOG_DISPLAY_LIMIT.toLocaleString("fa-IR")} درخواست آخر در پایگاه داده نگه داشته می‌شود و
+            اینجا نمایش داده می‌شود.
+          </p>
+        </div>
+        <button type="button" className="admin-btn-secondary shrink-0" onClick={onRefresh}>
           به‌روزرسانی
         </button>
       </div>
-      <p className="text-xs leading-6 text-gray-600">
-        هر درخواستی که Cod24 به این آدرس بفرستد اینجا می‌ماند (حداکثر ۱۰۰ مورد آخر).
-        {webhookUrl ? (
-          <>
-            {" "}
-            آدرس ثبت در پنل Cod24: <span dir="ltr" className="font-mono text-[11px]">{webhookUrl}</span>
-          </>
-        ) : null}
-      </p>
+
+      {webhookUrl ? (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-violet-100 bg-white px-3 py-2">
+          <span className="text-[11px] font-bold text-gray-600">آدرس ثبت در پنل Cod24</span>
+          <code dir="ltr" className="min-w-0 flex-1 truncate text-left text-[11px] text-violet-900">
+            {webhookUrl}
+          </code>
+          <button
+            type="button"
+            className="rounded-lg border border-violet-200 bg-violet-50 px-2.5 py-1 text-[11px] font-bold text-violet-900 hover:bg-violet-100"
+            onClick={copyWebhookUrl}
+          >
+            کپی
+          </button>
+        </div>
+      ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          className="min-w-[12rem] flex-1 rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
+          placeholder="جستجو: serial، بارکد، شماره سفارش…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <select
+          className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm"
+          value={noteFilter}
+          onChange={(e) => setNoteFilter(e.target.value)}
+        >
+          {NOTE_FILTER_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <span className="text-[11px] text-gray-500">
+          نمایش {filtered.length.toLocaleString("fa-IR")} از {logs.length.toLocaleString("fa-IR")}
+        </span>
+      </div>
+
       {logs.length ? (
-        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-[11px] text-gray-600">
-              <tr>
-                <th className="px-3 py-2 text-right font-bold">زمان</th>
-                <th className="px-3 py-2 text-right font-bold">نتیجه</th>
-                <th className="px-3 py-2 text-right font-bold">سفارش</th>
-                <th className="px-3 py-2 text-right font-bold">serial</th>
-                <th className="px-3 py-2 text-right font-bold">وضعیت</th>
-                <th className="px-3 py-2 text-right font-bold">بارکد</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100">
-              {logs.map((log) => (
-                <tr key={log.id} className="align-top">
-                  <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-700">{formatWhen(log.created_at)}</td>
-                  <td className="px-3 py-2 text-xs">{NOTE_LABELS[log.note] || log.note || "—"}</td>
-                  <td className="px-3 py-2 text-xs" dir="ltr">
-                    {log.order_id ? `#${log.order_id}` : log.shop_order_id || "—"}
-                  </td>
-                  <td className="px-3 py-2 text-xs" dir="ltr">{log.serial || "—"}</td>
-                  <td className="px-3 py-2 text-xs">
-                    {log.status_title || "—"}
-                    {log.status_code ? <span className="text-gray-400"> ({log.status_code})</span> : null}
-                  </td>
-                  <td className="px-3 py-2 text-xs" dir="ltr">
-                    <div>{log.barcode || "—"}</div>
-                    {log.body ? (
-                      <details className="mt-1">
-                        <summary className="cursor-pointer text-[11px] text-violet-800">بدنه درخواست</summary>
-                        <pre className="mt-1 max-w-xs overflow-x-auto whitespace-pre-wrap break-all text-[10px] leading-5 text-gray-600" dir="ltr">
-                          {log.body}
-                        </pre>
-                      </details>
-                    ) : null}
-                  </td>
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+          <div className="max-h-[min(70vh,36rem)] overflow-auto">
+            <table className="w-full min-w-[52rem] text-sm">
+              <thead className="sticky top-0 z-[1] bg-gray-50 text-[11px] text-gray-600 shadow-[0_1px_0_#e5e7eb]">
+                <tr>
+                  <th className="px-3 py-2.5 text-right font-bold">زمان</th>
+                  <th className="px-3 py-2.5 text-right font-bold">نتیجه</th>
+                  <th className="px-3 py-2.5 text-right font-bold">سفارش</th>
+                  <th className="px-3 py-2.5 text-right font-bold">serial</th>
+                  <th className="px-3 py-2.5 text-right font-bold">وضعیت</th>
+                  <th className="px-3 py-2.5 text-right font-bold">بارکد</th>
+                  <th className="px-3 py-2.5 text-right font-bold w-28">بدنه</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-gray-100">
+                {filtered.length ? (
+                  filtered.map((log) => (
+                    <tr key={log.id} className="align-top hover:bg-gray-50/80">
+                      <td className="px-3 py-2.5 whitespace-nowrap text-xs text-gray-700">
+                        {formatWhen(log.created_at)}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <WebhookNoteBadge note={log.note} />
+                      </td>
+                      <td className="px-3 py-2.5 text-xs font-medium text-gray-800" dir="ltr">
+                        {log.order_id ? `#${log.order_id}` : log.shop_order_id || "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700" dir="ltr">
+                        {log.serial || "—"}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700 max-w-[14rem]">
+                        <span className="line-clamp-2" title={log.status_title || undefined}>
+                          {log.status_title || "—"}
+                        </span>
+                        {log.status_code ? (
+                          <span className="mt-0.5 block text-[10px] text-gray-400" dir="ltr">
+                            code: {log.status_code}
+                          </span>
+                        ) : null}
+                      </td>
+                      <td className="px-3 py-2.5 text-xs text-gray-700" dir="ltr">
+                        {log.barcode || "—"}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        {log.body ? (
+                          <details className="group">
+                            <summary className="cursor-pointer list-none text-[11px] font-bold text-violet-800 hover:text-violet-950">
+                              <span className="group-open:hidden">نمایش JSON</span>
+                              <span className="hidden group-open:inline">بستن</span>
+                            </summary>
+                            <pre
+                              className="mt-2 max-h-48 overflow-auto rounded-lg border border-violet-100 bg-violet-50/40 p-2 text-left text-[10px] leading-5 text-gray-700 whitespace-pre-wrap break-all dir-ltr"
+                            >
+                              {formatWebhookBody(log.body)}
+                            </pre>
+                          </details>
+                        ) : (
+                          <span className="text-[11px] text-gray-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={7} className="px-3 py-10 text-center text-xs text-gray-500">
+                      با فیلتر فعلی موردی نیست.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-gray-200 px-3 py-6 text-center text-xs text-gray-500">
+        <p className="rounded-xl border border-dashed border-gray-200 bg-white px-3 py-8 text-center text-xs text-gray-500">
           هنوز درخواستی از Cod24 نرسیده است.
         </p>
       )}
