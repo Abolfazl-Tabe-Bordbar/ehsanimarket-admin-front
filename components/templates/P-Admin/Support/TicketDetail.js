@@ -9,7 +9,9 @@ import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import StarIcon from "@mui/icons-material/Star";
 import Loader from "@/components/modules/Loader";
 import { TopRightToast } from "@/components/modules/Toast";
-import { adminTicketFileUrl, getAdminTicket, replyAdminTicket, updateTicket } from "@/funcs/support";
+import { adminTicketFileUrl, getAdminTicket, replyAdminTicket, sendTicketUserSms, updateTicket } from "@/funcs/support";
+import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
+import Swal from "sweetalert2";
 import {
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
@@ -111,6 +113,29 @@ function TicketDetail({ ticketId }) {
       next.push(file);
     }
     setFiles(next);
+  };
+
+  const sendSmsToUser = async () => {
+    const phone = data?.ticket?.user?.phone_number;
+    if (!phone) {
+      TopRightToast.fire({ icon: "error", title: "شماره موبایل مشتری موجود نیست" });
+      return;
+    }
+    const { value, isConfirmed } = await Swal.fire({
+      title: "ارسال پیامک به مشتری",
+      html: `<p class="text-sm text-gray-600 mb-2">گیرنده: <span dir="ltr">${phone}</span></p>`,
+      input: "textarea",
+      inputPlaceholder: "متن پیامک... (می‌توانید از fullname برای نام مشتری استفاده کنید)",
+      footer: '<span class="text-xs text-gray-500">عبارت «لغو11» به‌صورت خودکار به انتهای پیام اضافه می‌شود.</span>',
+      showCancelButton: true,
+      confirmButtonText: "ارسال پیامک",
+      cancelButtonText: "انصراف",
+      inputValidator: (v) => (!v?.trim() ? "متن پیام الزامی است" : undefined),
+    });
+    if (!isConfirmed || !value?.trim()) return;
+    setBusy(true);
+    await sendTicketUserSms(ticketId, { message: value.trim() });
+    setBusy(false);
   };
 
   const send = async (event) => {
@@ -352,6 +377,15 @@ function TicketDetail({ ticketId }) {
               مشاهده پرونده کاربر
             </Link>
           )}
+          <button
+            type="button"
+            className="admin-btn-secondary w-full inline-flex items-center justify-center gap-1.5 text-xs"
+            onClick={sendSmsToUser}
+            disabled={!ticket.user?.phone_number}
+          >
+            <SmsOutlinedIcon sx={{ fontSize: 16 }} />
+            ارسال پیامک به مشتری
+          </button>
         </SideBox>
 
         {order && (

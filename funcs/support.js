@@ -37,6 +37,8 @@ export const getAdminTicket = (id) => request(`/tickets/${id}`);
 export const updateTicket = (id, body) => request(`/tickets/${id}`, json("PUT", body), { toast: true });
 export const replyAdminTicket = (id, formData) =>
   request(`/tickets/${id}/messages`, { method: "POST", body: formData }, { toast: true });
+export const sendTicketUserSms = (id, body) =>
+  request(`/tickets/${id}/send-sms`, json("POST", body), { toast: true });
 export const adminTicketFileUrl = (ticketId, fileName) =>
   `${baseUrl}/tickets/${ticketId}/files/${encodeURIComponent(fileName)}`;
 
