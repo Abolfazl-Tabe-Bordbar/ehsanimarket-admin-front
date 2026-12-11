@@ -7,6 +7,7 @@ import {
   getCod24Status,
   getCod24Carriers,
   resolveCod24OrderCity,
+  getCod24PostPrice,
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
@@ -45,6 +46,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shipPostal, setShipPostal] = useState("");
   const [shipMobile, setShipMobile] = useState("");
   const [weightKg, setWeightKg] = useState("");
+  const [postQuote, setPostQuote] = useState(null);
 
   const rejectedTab = tabStatus === "not-send";
   const user = purchaseInfo?.user;
@@ -192,6 +194,25 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       if (s) setSerial(String(s));
       onSuccess?.();
     }
+  };
+
+  const estimatePostPrice = async () => {
+    if (!cityCode) {
+      Swal.fire({ icon: "warning", title: "کد شهر Cod24 را مشخص کنید", confirmButtonText: "متوجه شدم" });
+      return;
+    }
+    if (!weightGrams) {
+      Swal.fire({ icon: "warning", title: "وزن مرسوله را وارد کنید", confirmButtonText: "متوجه شدم" });
+      return;
+    }
+    setLoading(true);
+    setPostQuote(null);
+    const res = await getCod24PostPrice(purchaseInfo.id, {
+      cityCode: parseInt(cityCode, 10),
+      totalWeightKg: weightKgNum,
+    });
+    setLoading(false);
+    if (res?.status) setPostQuote(res.body?.quote ?? res.body);
   };
 
   const carrierHandler = async () => {
@@ -344,14 +365,29 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
               ))}
             </select>
           </label>
-          <button
-            type="button"
-            disabled={loading}
-            className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
-            onClick={queueHandler}
-          >
-            {loading ? "در حال ارسال..." : "ثبت در صف Cod24"}
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={loading}
+              className="admin-btn-secondary !py-2 !px-4 text-sm"
+              onClick={estimatePostPrice}
+            >
+              استعلام کرایه پست
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 disabled:opacity-60"
+              onClick={queueHandler}
+            >
+              {loading ? "در حال ارسال..." : "ثبت در صف Cod24"}
+            </button>
+          </div>
+          {postQuote ? (
+            <pre className="max-h-32 overflow-auto rounded-lg border border-violet-100 bg-white p-2 text-[10px] text-gray-700 leading-relaxed whitespace-pre-wrap dir-ltr text-left">
+              {typeof postQuote === "string" ? postQuote : JSON.stringify(postQuote, null, 2)}
+            </pre>
+          ) : null}
         </>
       ) : (
         <div className="flex flex-wrap items-end gap-2">

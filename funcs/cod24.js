@@ -37,6 +37,13 @@ export const resolveCod24OrderCity = (orderId) =>
 export const searchCod24Cities = (q) =>
   request(`/cod24/cities?q=${encodeURIComponent(q)}`);
 
+export const getCod24PostPrice = (orderId, body = {}) =>
+  request(`/orders/${orderId}/cod24/post-price`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  }, { toast: true });
+
 export const queueOrderOnCod24 = (orderId, body = {}) =>
   request(`/orders/${orderId}/cod24/queue`, {
     method: "POST",
