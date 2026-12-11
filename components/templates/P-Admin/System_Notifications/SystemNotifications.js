@@ -132,6 +132,13 @@ function SystemNotifications({ systemMessages }) {
     sellerCashBankCardsMessage?.msg ||
       "fullname عزیز، سفارش orderId به مبلغ totalPrice تومان برای پرداخت نقدی/کارت‌به‌کارت ثبت شد.\ncardsBlock"
   );
+  const ticketStaffReplyMessage = systemMessagesData.find(
+    (message) => message.tag === "ticket_staff_reply"
+  );
+  const [ticketStaffReplyMessageValue, setTicketStaffReplyMessageValue] = useState(
+    ticketStaffReplyMessage?.msg ||
+      "fullname عزیز، پاسخ جدیدی برای تیکت شماره ticketId ثبت شد.\nموضوع: subject\nticketUrl"
+  );
   const [isLoading, setIsLoading] = useState(false);
 
   const editSellerPaymentLinkMessage = () => {
@@ -154,6 +161,32 @@ function SystemNotifications({ systemMessages }) {
           msg: sellerPaymentLinkMessageValue,
         },
         sellerPaymentLinkMessage.id
+      ).then(() => {
+        setIsLoading(false);
+      });
+    }
+  };
+
+  const editTicketStaffReplyMessage = () => {
+    if (!ticketStaffReplyMessageValue.trim()) {
+      Swal.fire("توجه!", "وارد کردن پیام اطلاع‌رسانی تیکت اجباری است", "warning");
+    } else if (!ticketStaffReplyMessageValue.includes("ticketUrl")) {
+      Swal.fire("توجه!", "متن پیام باید شامل ticketUrl (لینک تیکت در حساب کاربر) باشد", "warning");
+    } else if (!ticketStaffReplyMessage?.id) {
+      Swal.fire(
+        "توجه!",
+        "رکورد پیام در پایگاه داده یافت نشد. API را ری‌استارت کنید.",
+        "warning"
+      );
+    } else {
+      setIsLoading(true);
+      editSystemNotification(
+        {
+          tag: "ticket_staff_reply",
+          msg_id: "ticket_reply",
+          msg: ticketStaffReplyMessageValue,
+        },
+        ticketStaffReplyMessage.id
       ).then(() => {
         setIsLoading(false);
       });
@@ -850,6 +883,52 @@ function SystemNotifications({ systemMessages }) {
                 type="button"
                 className="admin-btn-accent"
                 onClick={editSellerCashBankCardsMessage}
+              >
+                ذخیره
+              </button>
+            </div>
+          </div>
+
+          <div data-template-card className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5">
+            <h3 className="font-semibold text-base text-sky-900 mb-2">
+              ۱۲. پاسخ پشتیبانی به تیکت
+            </h3>
+
+            <p className="text-sm text-gray-600 mb-3">
+              هر بار کارشناس پاسخ عمومی (غیر داخلی) روی یک تیکت ثبت کند، این پیام برای مشتری
+              ارسال می‌شود. یادداشت‌های داخلی پیامک ندارند.
+            </p>
+
+            <div className="text-xs bg-sky-100 text-sky-900 p-3 rounded-lg mb-3">
+              متغیرهای قابل استفاده (روی هر کدام کلیک کنید تا جای نشانگر در متن درج شود):
+              <ul className="list-disc list-inside mt-1">
+                <li>
+                  <VarChip name="fullname" /> : نام و نام خانوادگی مشتری
+                </li>
+                <li>
+                  <VarChip name="ticketId" /> : شماره تیکت
+                </li>
+                <li>
+                  <VarChip name="subject" /> : موضوع تیکت
+                </li>
+                <li>
+                  <VarChip name="ticketUrl" /> : لینک مشاهده تیکت در حساب کاربر (الزامی)
+                </li>
+              </ul>
+            </div>
+
+            <textarea
+              rows="4"
+              className="admin-input"
+              value={ticketStaffReplyMessageValue}
+              onChange={(e) => setTicketStaffReplyMessageValue(e.target.value)}
+            />
+
+            <div className="flex justify-end mt-4">
+              <button
+                type="button"
+                className="admin-btn-accent"
+                onClick={editTicketStaffReplyMessage}
               >
                 ذخیره
               </button>
