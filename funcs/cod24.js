@@ -60,3 +60,10 @@ export const setCod24Carrier = (orderId, body) =>
 
 export const refreshCod24OrderStatus = (orderId) =>
   request(`/orders/${orderId}/cod24/refresh`, { method: "GET" }, { toast: true });
+
+export const registerCod24Webhook = (url) =>
+  request("/cod24/webhook/register", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(url ? { url } : {}),
+  }, { toast: true });

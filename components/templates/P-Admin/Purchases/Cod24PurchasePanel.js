@@ -12,6 +12,7 @@ import {
   searchCod24Cities,
   setCod24Carrier,
   refreshCod24OrderStatus,
+  registerCod24Webhook,
 } from "@/funcs/cod24";
 
 function toLatinDigits(value) {
@@ -33,6 +34,7 @@ const FALLBACK_CARRIERS = [
 
 export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess }) {
   const [configured, setConfigured] = useState(null);
+  const [webhookUrl, setWebhookUrl] = useState("");
   const [loading, setLoading] = useState(false);
   const [serial, setSerial] = useState(purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
   const [carrierType, setCarrierType] = useState(
@@ -70,6 +72,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   useEffect(() => {
     getCod24Status().then((res) => {
       setConfigured(Boolean(res?.body?.configured));
+      if (res?.body?.webhook_public_url) setWebhookUrl(String(res.body.webhook_public_url));
       if (Array.isArray(res?.body?.carriers) && res.body.carriers.length) {
         setCarrierOptions(res.body.carriers);
       }
@@ -458,6 +461,34 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
         </div>
         </div>
       )}
+
+      {webhookUrl ? (
+        <div className="rounded-lg border border-dashed border-violet-200 bg-white/70 px-3 py-2 space-y-2">
+          <p className="text-[11px] font-bold text-violet-900">وب‌هوک Cod24 (تغییر وضعیت و بارکد)</p>
+          <p className="text-[10px] text-gray-600 leading-5">
+            همین آدرس را در پنل Cod24 در «آدرس وب هوک» بگذارید، سپس «بررسی وب‌هوک». بعد از تأیید، تغییر وضعیت
+            خودکار روی سفارش اعمال می‌شود.
+          </p>
+          <p className="text-[10px] dir-ltr text-left break-all text-gray-800 bg-gray-50 rounded px-2 py-1">{webhookUrl}</p>
+          <button
+            type="button"
+            className="admin-btn-secondary !py-1.5 !px-3 text-[11px]"
+            disabled={loading || !configured}
+            onClick={() => registerCod24Webhook(webhookUrl)}
+          >
+            ثبت وب‌هوک در Cod24 (API)
+          </button>
+        </div>
+      ) : null}
+
+      {purchaseInfo?.cod24_status_title ? (
+        <p className="text-[11px] text-violet-900 leading-5">
+          وضعیت Cod24: {purchaseInfo.cod24_status_title}
+          {purchaseInfo.cod24_barcode ? (
+            <span className="block dir-ltr text-left text-[10px] text-gray-600">بارکد: {purchaseInfo.cod24_barcode}</span>
+          ) : null}
+        </p>
+      ) : null}
 
       {purchaseInfo?.cod24_last_error ? (
         <p className="text-[11px] text-red-700 leading-5">{purchaseInfo.cod24_last_error}</p>
