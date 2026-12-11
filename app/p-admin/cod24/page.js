@@ -9,7 +9,7 @@ function page() {
   return (
     <AdminPageShell
       title="Cod24"
-      description="تعریف آدرس‌های مبدا (شناسه API پنل Cod24) برای ثبت سفارش در صف ارسال"
+      description="آدرس‌های مبدا و درخواست‌هایی که وب‌هوک Cod24 به فروشگاه فرستاده است"
     >
       <Cod24SettingsClient />
     </AdminPageShell>

@@ -7,6 +7,7 @@ import Loader from "@/components/modules/Loader";
 import {
   getCod24ShopAddressesConfig,
   getCod24Status,
+  getCod24WebhookLogs,
   saveCod24ShopAddresses,
 } from "@/funcs/cod24";
 
@@ -18,14 +19,22 @@ export default function Cod24SettingsClient() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [configured, setConfigured] = useState(false);
+  const [webhookUrl, setWebhookUrl] = useState("");
+  const [logs, setLogs] = useState([]);
   const [rows, setRows] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [statusRes, configRes] = await Promise.all([getCod24Status(), getCod24ShopAddressesConfig()]);
+    const [statusRes, configRes, logsRes] = await Promise.all([
+      getCod24Status(),
+      getCod24ShopAddressesConfig(),
+      getCod24WebhookLogs(),
+    ]);
     setConfigured(Boolean(statusRes?.body?.configured));
+    setWebhookUrl(statusRes?.body?.webhook_public_url || "");
     const list = Array.isArray(configRes?.data) ? configRes.data : [];
     setRows(list.length ? list.map((r) => ({ serial: String(r.serial), label: String(r.label || "") })) : [emptyRow()]);
+    setLogs(Array.isArray(logsRes?.data) ? logsRes.data : []);
     setLoading(false);
   }, []);
 
@@ -145,7 +154,93 @@ export default function Cod24SettingsClient() {
           ذخیره آدرس‌های مبدا
         </button>
       </div>
+
+      <WebhookLogSection logs={logs} webhookUrl={webhookUrl} onRefresh={load} />
     </div>
+  );
+}
+
+const NOTE_LABELS = {
+  applied: "روی سفارش اعمال شد",
+  no_order: "سفارش مطابق پیدا نشد",
+  verify: "بررسی اتصال",
+  empty: "بدنه خالی",
+  error: "خطا هنگام پردازش",
+};
+
+function formatWhen(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("fa-IR");
+}
+
+function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
+  return (
+    <section className="space-y-3 border-t border-gray-100 pt-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-sm font-bold text-[#253c8a]">درخواست‌های وب‌هوک</h3>
+        <button type="button" className="admin-btn-secondary mr-auto" onClick={onRefresh}>
+          به‌روزرسانی
+        </button>
+      </div>
+      <p className="text-xs leading-6 text-gray-600">
+        هر درخواستی که Cod24 به این آدرس بفرستد اینجا می‌ماند (حداکثر ۱۰۰ مورد آخر).
+        {webhookUrl ? (
+          <>
+            {" "}
+            آدرس ثبت در پنل Cod24: <span dir="ltr" className="font-mono text-[11px]">{webhookUrl}</span>
+          </>
+        ) : null}
+      </p>
+      {logs.length ? (
+        <div className="overflow-x-auto rounded-xl border border-gray-100 bg-white">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-50 text-[11px] text-gray-600">
+              <tr>
+                <th className="px-3 py-2 text-right font-bold">زمان</th>
+                <th className="px-3 py-2 text-right font-bold">نتیجه</th>
+                <th className="px-3 py-2 text-right font-bold">سفارش</th>
+                <th className="px-3 py-2 text-right font-bold">serial</th>
+                <th className="px-3 py-2 text-right font-bold">وضعیت</th>
+                <th className="px-3 py-2 text-right font-bold">بارکد</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100">
+              {logs.map((log) => (
+                <tr key={log.id} className="align-top">
+                  <td className="px-3 py-2 whitespace-nowrap text-xs text-gray-700">{formatWhen(log.created_at)}</td>
+                  <td className="px-3 py-2 text-xs">{NOTE_LABELS[log.note] || log.note || "—"}</td>
+                  <td className="px-3 py-2 text-xs" dir="ltr">
+                    {log.order_id ? `#${log.order_id}` : log.shop_order_id || "—"}
+                  </td>
+                  <td className="px-3 py-2 text-xs" dir="ltr">{log.serial || "—"}</td>
+                  <td className="px-3 py-2 text-xs">
+                    {log.status_title || "—"}
+                    {log.status_code ? <span className="text-gray-400"> ({log.status_code})</span> : null}
+                  </td>
+                  <td className="px-3 py-2 text-xs" dir="ltr">
+                    <div>{log.barcode || "—"}</div>
+                    {log.body ? (
+                      <details className="mt-1">
+                        <summary className="cursor-pointer text-[11px] text-violet-800">بدنه درخواست</summary>
+                        <pre className="mt-1 max-w-xs overflow-x-auto whitespace-pre-wrap break-all text-[10px] leading-5 text-gray-600" dir="ltr">
+                          {log.body}
+                        </pre>
+                      </details>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="rounded-xl border border-dashed border-gray-200 px-3 py-6 text-center text-xs text-gray-500">
+          هنوز درخواستی از Cod24 نرسیده است.
+        </p>
+      )}
+    </section>
   );
 }
 
