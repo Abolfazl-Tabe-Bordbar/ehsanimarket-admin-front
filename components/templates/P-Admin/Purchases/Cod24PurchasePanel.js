@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import CircularProgress from "@mui/material/CircularProgress";
 import Link from "next/link";
@@ -68,32 +68,6 @@ function carrierTypesFromOrigin(addresses, serial) {
   return Number.isFinite(single) && single > 0 ? [single] : [];
 }
 
-async function chooseCarrierForOrigin(types, labelFor) {
-  if (!types.length) return null;
-  if (types.length === 1) return String(types[0]);
-
-  const inputOptions = {};
-  types.forEach((t) => {
-    inputOptions[String(t)] = labelFor(t);
-  });
-
-  const result = await cod24PanelSwal({
-    icon: "question",
-    title: "انتخاب سرویس حمل",
-    text: "این آدرس مبدا بیش از یک سرویس دارد. کدام را برای این سفارش می‌خواهید؟",
-    input: "radio",
-    inputOptions,
-    inputValidator: (value) => (!value ? "یک سرویس را انتخاب کنید" : undefined),
-    showCancelButton: true,
-    confirmButtonText: "تأیید",
-    cancelButtonText: "انصراف",
-    customClass: { popup: "cod24-carrier-pick-swal" },
-  });
-
-  if (result.isConfirmed && result.value) return String(result.value);
-  return null;
-}
-
 function Cod24ModalSection({ title, hint, children }) {
   return (
     <section className="rounded-xl border border-gray-100 bg-gray-50/80 p-3 space-y-2">
@@ -145,6 +119,18 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     return hit?.label || `حامل ${value}`;
   };
 
+  const originCarrierTypeIds = useMemo(
+    () => carrierTypesFromOrigin(shopAddresses, shopAddressSerial),
+    [shopAddresses, shopAddressSerial]
+  );
+
+  const carrierChoices = useMemo(() => {
+    if (!originCarrierTypeIds.length) return carrierOptions;
+    const allowed = new Set(originCarrierTypeIds);
+    const filtered = carrierOptions.filter((o) => allowed.has(Number(o.value)));
+    return filtered.length ? filtered : carrierOptions;
+  }, [carrierOptions, originCarrierTypeIds]);
+
   const displaySerial = serial || (purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
   const statusTitle = purchaseInfo?.cod24_status_title;
   const removedStatus = /حذف|لغو|انصراف|cancel/i.test(String(statusTitle || ""));
@@ -195,24 +181,32 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
           ? String(res.data[0].serial)
           : "";
       setShopAddressSerial(first);
-      if (!purchaseInfo?.cod24_carrier_type && first) {
-        chooseCarrierForOrigin(carrierTypesFromOrigin(res.data, first), carrierLabel).then((picked) => {
-          if (picked) setCarrierType(picked);
-        });
-      }
     });
   }, [purchaseInfo?.cod24_carrier_type, purchaseInfo?.cod24_shop_address_serial]);
 
-  const onShopOriginChange = async (value) => {
-    const prev = shopAddressSerial;
-    setShopAddressSerial(value);
-    const types = carrierTypesFromOrigin(shopAddresses, value);
-    const picked = await chooseCarrierForOrigin(types, carrierLabel);
-    if (picked) {
-      setCarrierType(picked);
+  useEffect(() => {
+    if (!shopAddressSerial || !shopAddresses.length) return;
+    const types = carrierTypesFromOrigin(shopAddresses, shopAddressSerial);
+    if (!types.length) return;
+
+    const savedOnOrder = parseInt(purchaseInfo?.cod24_carrier_type, 10);
+    if (Number.isFinite(savedOnOrder) && types.includes(savedOnOrder)) {
+      setCarrierType(String(savedOnOrder));
       return;
     }
-    if (types.length > 1) setShopAddressSerial(prev);
+
+    setCarrierType((prev) => {
+      const current = parseInt(prev, 10);
+      return types.includes(current) ? prev : String(types[0]);
+    });
+  }, [shopAddressSerial, shopAddresses, purchaseInfo?.cod24_carrier_type]);
+
+  const onShopOriginChange = (value) => {
+    setShopAddressSerial(value);
+    const types = carrierTypesFromOrigin(shopAddresses, value);
+    if (!types.length) return;
+    const current = parseInt(carrierType, 10);
+    if (!types.includes(current)) setCarrierType(String(types[0]));
   };
 
   useEffect(() => {
@@ -581,14 +575,16 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         value={carrierType}
                         onChange={(e) => setCarrierType(e.target.value)}
                       >
-                        {carrierOptions.map((o) => (
+                        {carrierChoices.map((o) => (
                           <option key={o.value} value={o.value}>
                             {o.label}
                           </option>
                         ))}
                       </select>
                       <span className="text-[10px] text-violet-800 mt-0.5 block">
-                        با یک سرویس خودکار پر می‌شود؛ اگر چند سرویس برای مبدا تعریف شده باشد مودال انتخاب باز می‌شود.
+                        {carrierChoices.length > 1
+                          ? "فقط سرویس‌های مجاز این آدرس مبدا در لیست است؛ یکی را انتخاب کنید."
+                          : "با تغییر آدرس مبدا، در صورت یک سرویس خودکار تنظیم می‌شود."}
                       </span>
                     </label>
                   </Cod24ModalSection>
@@ -639,7 +635,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                           value={carrierType}
                           onChange={(e) => setCarrierType(e.target.value)}
                         >
-                          {carrierOptions.map((o) => (
+                          {carrierChoices.map((o) => (
                             <option key={o.value} value={o.value}>
                               {o.label}
                             </option>
