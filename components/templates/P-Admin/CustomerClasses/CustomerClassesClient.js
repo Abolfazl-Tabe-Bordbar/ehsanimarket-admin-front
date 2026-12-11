@@ -5,6 +5,8 @@ import Swal from "sweetalert2";
 import Loader from "@/components/modules/Loader";
 import saveCustomerClass from "@/funcs/saveCustomerClass";
 import deleteCustomerClass from "@/funcs/deleteCustomerClass";
+import setDefaultCustomerClass from "@/funcs/setDefaultCustomerClass";
+import clearDefaultCustomerClass from "@/funcs/clearDefaultCustomerClass";
 import getSubcategories from "@/funcs/getSubcategories";
 import getCookie from "@/funcs/cookies/getCookie";
 import WorkspacePremiumOutlinedIcon from "@mui/icons-material/WorkspacePremiumOutlined";
@@ -12,6 +14,8 @@ import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
 import CloseIcon from "@mui/icons-material/Close";
+import StarOutlinedIcon from "@mui/icons-material/StarOutlined";
+import StarIcon from "@mui/icons-material/Star";
 
 const fa = (value) => Number(value || 0).toLocaleString("fa-IR");
 
@@ -49,6 +53,10 @@ function CustomerClassesClient({ initialClasses = [] }) {
   const [senfFilter, setSenfFilter] = useState("");
 
   const { idToLabel } = useMemo(() => buildSenfMaps(categoryTree), [categoryTree]);
+  const hasDefaultRegistration = useMemo(
+    () => classes.some((row) => row.is_default_registration),
+    [classes]
+  );
 
   useEffect(() => {
     getSubcategories(getCookie("ramian-pakhsh-admin")).then((res) => {
@@ -175,10 +183,67 @@ function CustomerClassesClient({ initialClasses = [] }) {
     );
     setIsLoading(false);
     if (result?.status) {
+      const nextActive = !row.is_active;
       setClasses((prev) =>
-        prev.map((item) => (item.id === row.id ? { ...item, is_active: !row.is_active } : item))
+        prev.map((item) =>
+          item.id === row.id
+            ? {
+                ...item,
+                is_active: nextActive,
+                is_default_registration: nextActive ? item.is_default_registration : false,
+              }
+            : item
+        )
       );
     }
+  };
+
+  const handleClearDefault = async () => {
+    const confirm = await Swal.fire({
+      title: "برداشتن کلاس پیش‌فرض",
+      text: "کاربران جدید دیگر به‌صورت خودکار کلاسی نمی‌گیرند (مثل قبل از تعیین پیش‌فرض).",
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "بله، بردار",
+      cancelButtonText: "انصراف",
+    });
+    if (!confirm.isConfirmed) return;
+
+    setIsLoading(true);
+    const result = await clearDefaultCustomerClass();
+    setIsLoading(false);
+    if (!result?.status) return;
+
+    setClasses((prev) => prev.map((item) => ({ ...item, is_default_registration: false })));
+  };
+
+  const handleSetDefault = async (row) => {
+    if (row.is_default_registration) return;
+    if (!row.is_active) {
+      Swal.fire("توجه!", "کلاس غیرفعال را نمی‌توان پیش‌فرض ثبت‌نام کرد", "warning");
+      return;
+    }
+    const confirm = await Swal.fire({
+      title: "کلاس پیش‌فرض ثبت‌نام",
+      text: `کاربران تازه‌ثبت‌نام‌شده کلاس «${row.name}» را می‌گیرند. کلاس قبلی (در صورت وجود) از پیش‌فرض برداشته می‌شود.`,
+      icon: "question",
+      showCancelButton: true,
+      confirmButtonText: "بله، تنظیم شود",
+      cancelButtonText: "انصراف",
+    });
+    if (!confirm.isConfirmed) return;
+
+    setIsLoading(true);
+    const result = await setDefaultCustomerClass(row.id);
+    setIsLoading(false);
+    if (!result?.status) return;
+
+    setClasses((prev) =>
+      prev.map((item) => ({
+        ...item,
+        is_default_registration: item.id === row.id,
+      }))
+    );
   };
 
   const handleDelete = async (row) => {
@@ -213,17 +278,26 @@ function CustomerClassesClient({ initialClasses = [] }) {
               <div>
                 <h3 className="font-semibold text-base text-brand-navy">کلاس‌های مشتری</h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  تخفیف درصدی روی قیمت پایه؛ می‌توانید فقط روی زیردسته‌های انتخاب‌شده اعمال شود (در غیر این صورت همه
-                  زیردسته‌ها).
+                  تخفیف درصدی روی قیمت پایه. با «پیش‌فرض ثبت‌نام» مشخص کنید کاربران جدید خودکار کدام کلاس را بگیرند.
                 </p>
               </div>
             </div>
 
-            <button
-              type="button"
-              className="admin-btn-primary inline-flex items-center justify-center gap-1.5 shrink-0"
-              onClick={formOpen ? resetForm : openAdd}
-            >
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {hasDefaultRegistration ? (
+                <button
+                  type="button"
+                  className="admin-btn-secondary text-xs inline-flex items-center gap-1"
+                  onClick={handleClearDefault}
+                >
+                  برداشتن پیش‌فرض ثبت‌نام
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className="admin-btn-primary inline-flex items-center justify-center gap-1.5"
+                onClick={formOpen ? resetForm : openAdd}
+              >
               {formOpen ? (
                 <>
                   <CloseIcon sx={{ fontSize: 18 }} />
@@ -235,7 +309,8 @@ function CustomerClassesClient({ initialClasses = [] }) {
                   افزودن کلاس
                 </>
               )}
-            </button>
+              </button>
+            </div>
           </div>
 
           {formOpen && (
@@ -377,14 +452,15 @@ function CustomerClassesClient({ initialClasses = [] }) {
                   <th className="w-28">تخفیف</th>
                   <th className="min-w-[140px]">زیردسته‌های مشمول</th>
                   <th className="w-24">وضعیت</th>
+                  <th className="w-36">پیش‌فرض ثبت‌نام</th>
                   <th className="w-32">کاربران</th>
-                  <th className="w-40 text-left">عملیات</th>
+                  <th className="w-52 text-left">عملیات</th>
                 </tr>
               </thead>
               <tbody>
                 {!classes.length ? (
                   <tr>
-                    <td colSpan={7} className="text-center text-sm text-gray-500 py-8">
+                    <td colSpan={8} className="text-center text-sm text-gray-500 py-8">
                       هنوز کلاسی تعریف نشده است.
                     </td>
                   </tr>
@@ -411,9 +487,34 @@ function CustomerClassesClient({ initialClasses = [] }) {
                           {row.is_active ? "فعال" : "غیرفعال"}
                         </button>
                       </td>
+                      <td>
+                        {row.is_default_registration ? (
+                          <button
+                            type="button"
+                            onClick={handleClearDefault}
+                            className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-800 hover:bg-amber-100"
+                            title="برداشتن پیش‌فرض ثبت‌نام"
+                          >
+                            <StarIcon sx={{ fontSize: 14 }} />
+                            فعال — برداشتن
+                          </button>
+                        ) : (
+                          <span className="text-[11px] text-gray-400">—</span>
+                        )}
+                      </td>
                       <td className="text-xs text-gray-600">{fa(row.users_count)} نفر</td>
                       <td>
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <button
+                            type="button"
+                            disabled={row.is_default_registration || !row.is_active}
+                            className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50/60 px-2.5 py-1.5 text-xs text-amber-900 hover:bg-amber-50 disabled:opacity-40 disabled:cursor-not-allowed"
+                            onClick={() => handleSetDefault(row)}
+                            title="کلاس پیش‌فرض برای ثبت‌نام جدید"
+                          >
+                            <StarOutlinedIcon sx={{ fontSize: 14 }} />
+                            پیش‌فرض ثبت‌نام
+                          </button>
                           <button
                             type="button"
                             className="inline-flex items-center gap-1 rounded-lg border border-gray-200 bg-white px-2.5 py-1.5 text-xs text-gray-700 hover:bg-gray-50"
