@@ -134,6 +134,14 @@ export const adminNavGroups = [
         icon: LocalShippingOutlined,
       },
       {
+        href: "/p-admin/pickup-delivery",
+        path: "/p-admin/pickup-delivery",
+        label: "تحویل حضوری",
+        description: "شعب فروشگاه و هزینه جمع‌آوری سبد",
+        icon: LocalShippingOutlined,
+        permissions: ["pickup_branches_manage"],
+      },
+      {
         href: "/p-admin/cod24",
         path: "/p-admin/cod24",
         label: "Cod24",
