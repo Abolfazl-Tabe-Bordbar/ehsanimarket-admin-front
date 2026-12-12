@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Swal from "sweetalert2";
 import StorefrontOutlinedIcon from "@mui/icons-material/StorefrontOutlined";
 import Loader from "@/components/modules/Loader";
@@ -24,6 +25,20 @@ export default function PickupDeliveryClient() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(emptyForm());
+  const [portalReady, setPortalReady] = useState(false);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!formOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [formOpen]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -192,10 +207,28 @@ export default function PickupDeliveryClient() {
         </div>
       )}
 
-      {formOpen ? (
-        <div className="fixed inset-0 z-[10040] flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-xl space-y-4 max-h-[90vh] overflow-y-auto">
-            <h3 className="text-base font-bold text-gray-900">{editing ? "ویرایش شعبه" : "شعبه جدید"}</h3>
+      {formOpen && portalReady
+        ? createPortal(
+            <div
+              className="fixed inset-0 z-[10050] flex items-start justify-center overflow-y-auto bg-black/45 p-4 pt-10 sm:pt-14 pb-10"
+              role="dialog"
+              aria-modal="true"
+              onClick={() => setFormOpen(false)}
+            >
+              <div
+                className="w-full max-w-lg shrink-0 rounded-2xl bg-white p-5 shadow-xl space-y-4 max-h-[calc(100vh-5rem)] overflow-y-auto"
+                onClick={(e) => e.stopPropagation()}
+              >
+            <div className="sticky top-0 z-[1] -mx-5 -mt-5 mb-2 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-3 rounded-t-2xl">
+              <h3 className="text-base font-bold text-gray-900">{editing ? "ویرایش شعبه" : "شعبه جدید"}</h3>
+              <button
+                type="button"
+                className="rounded-lg px-2 py-1 text-xs font-bold text-gray-500 hover:bg-gray-100"
+                onClick={() => setFormOpen(false)}
+              >
+                بستن
+              </button>
+            </div>
             <label className="block space-y-1 text-sm">
               <span className="text-gray-600">نام شعبه</span>
               <input
@@ -249,7 +282,7 @@ export default function PickupDeliveryClient() {
               />
               فعال برای مشتریان
             </label>
-            <div className="flex flex-wrap gap-2 justify-end pt-2">
+            <div className="flex flex-wrap gap-2 justify-end pt-2 sticky bottom-0 bg-white border-t border-gray-100 -mx-5 px-5 py-3 -mb-5 rounded-b-2xl">
               <button type="button" className="admin-btn-secondary" onClick={() => setFormOpen(false)}>
                 انصراف
               </button>
@@ -257,9 +290,11 @@ export default function PickupDeliveryClient() {
                 ذخیره
               </button>
             </div>
-          </div>
-        </div>
-      ) : null}
+              </div>
+            </div>,
+            document.body
+          )
+        : null}
     </div>
   );
 }
