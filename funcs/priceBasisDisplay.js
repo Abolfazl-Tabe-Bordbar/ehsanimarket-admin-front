@@ -4,6 +4,19 @@ export function normalizePriceBasis(value) {
   return n;
 }
 
+export function calcLineTotalFromBasis(count, bundlePrice, basis) {
+  const c = Number(count) || 0;
+  const price = Number(bundlePrice) || 0;
+  const b = normalizePriceBasis(basis);
+  if (c <= 0 || price <= 0) return 0;
+  if (b <= 1) return Math.round(price * c);
+  return Math.round((c * price) / b);
+}
+
+export function unitPriceFromBasis(bundlePrice, basis) {
+  return calcLineTotalFromBasis(1, bundlePrice, basis);
+}
+
 export function formatOrderItemQuantityFa(item) {
   const count = Number(item?.count) || 0;
   const basis = normalizePriceBasis(item?.price_basis);

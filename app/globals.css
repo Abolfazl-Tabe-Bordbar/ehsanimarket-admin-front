@@ -513,3 +513,24 @@
 .swal2-container.cod24-swal-above-modal {
   z-index: 11050 !important;
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .purchase-invoice-sheet,
+  .purchase-invoice-sheet * {
+    visibility: visible;
+  }
+
+  .purchase-invoice-sheet {
+    position: absolute;
+    right: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    padding: 12mm;
+    background: white !important;
+  }
+}

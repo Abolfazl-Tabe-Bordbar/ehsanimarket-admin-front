@@ -29,6 +29,8 @@ import CopyButton from "./CopyButton";
 import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
 import Cod24PurchasePanel from "./Cod24PurchasePanel";
+import PurchaseInvoiceModal from "./PurchaseInvoiceModal";
+import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, copyValue = null }) {
   return (
@@ -63,6 +65,7 @@ function PurchaseBox({
 }) {
   const [isPurchaseDetailsModalShow, setIsPurchaseDetailsModalShow] =
     useState(false);
+  const [isInvoiceModalShow, setIsInvoiceModalShow] = useState(false);
   const [activePanel, setActivePanel] = useState(null);
 
   const openRejectPanel = () => {
@@ -129,6 +132,13 @@ function PurchaseBox({
           status={status}
         />
       )}
+
+      {isInvoiceModalShow ? (
+        <PurchaseInvoiceModal
+          purchaseInfo={purchaseInfo}
+          onClose={() => setIsInvoiceModalShow(false)}
+        />
+      ) : null}
 
       <div className="admin-card overflow-hidden !p-0">
         <div className="p-4 md:p-5 space-y-4">
@@ -241,14 +251,24 @@ function PurchaseBox({
           ) : null}
 
           <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-between gap-3 pt-1 border-t border-gray-100">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-1 text-sm font-medium text-brand-navy hover:text-[#00386b] transition-colors"
-              onClick={() => setIsPurchaseDetailsModalShow(true)}
-            >
-              نمایش جزئیات
-              <KeyboardArrowDownOutlinedIcon sx={{ fontSize: 18 }} />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-1 text-sm font-medium text-brand-navy hover:text-[#00386b] transition-colors"
+                onClick={() => setIsPurchaseDetailsModalShow(true)}
+              >
+                نمایش جزئیات
+                <KeyboardArrowDownOutlinedIcon sx={{ fontSize: 18 }} />
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-1 text-sm font-medium text-[#CA8549] hover:text-[#b8743f] transition-colors"
+                onClick={() => setIsInvoiceModalShow(true)}
+              >
+                <DescriptionOutlinedIcon sx={{ fontSize: 17 }} />
+                فاکتور
+              </button>
+            </div>
 
             {status === "pending" ? (
               <div className="flex flex-wrap items-center gap-2">
