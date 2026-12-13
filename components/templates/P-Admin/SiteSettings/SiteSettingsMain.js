@@ -189,7 +189,7 @@ function ImageField({ item, form, previewMap, onImageChange }) {
         <img
           src={getPreviewSrc(item.key, form[item.key], item.fallback, previewMap)}
           alt={item.label}
-          className="w-full h-40 object-cover"
+          className={item.contain ? "w-full h-40 object-contain bg-white p-3" : "w-full h-40 object-cover"}
         />
       </div>
       <input
@@ -273,6 +273,41 @@ function SiteSettingsMain({ initialSettings }) {
             ))}
           </section>
         ))}
+
+        <section className="admin-section">
+          <SectionHeader title="اطلاعات لیبل ارسال" showSave isLoading={isLoading} />
+          <p className="text-xs leading-6 text-gray-500">
+            این اطلاعات فقط روی لیبل پستی چاپ می‌شود و جدا از شماره تماس و آدرس عمومی سایت است.
+            اگر خالی بماند، همان اطلاعات تماس سایت استفاده می‌شود.
+          </p>
+          <ImageField
+            item={{
+              key: "shipping_label_logo",
+              label: "لوگوی لیبل",
+              fallback: "/images/logo-1.png",
+              contain: true,
+            }}
+            form={form}
+            previewMap={previewMap}
+            onImageChange={handleImageChange}
+          />
+          {[
+            { key: "shipping_label_name", label: "نام فروشگاه / فرستنده", type: "text" },
+            { key: "shipping_label_instagram", label: "اینستاگرام (لینک یا آی‌دی)", type: "text" },
+            { key: "shipping_label_phone", label: "تلفن لیبل", type: "text" },
+            { key: "shipping_label_province", label: "استان", type: "text" },
+            { key: "shipping_label_city", label: "شهر", type: "text" },
+            { key: "shipping_label_post_code", label: "کدپستی", type: "text" },
+            { key: "shipping_label_address", label: "آدرس لیبل", type: "textarea", rows: 3 },
+          ].map((field) => (
+            <TextField
+              key={field.key}
+              field={{ ...field, inputType: field.type }}
+              form={form}
+              onChange={handleChange}
+            />
+          ))}
+        </section>
 
         <section className="admin-section">
           <h2 className="text-base font-bold text-[#253c8a] border-b border-gray-100 pb-3">

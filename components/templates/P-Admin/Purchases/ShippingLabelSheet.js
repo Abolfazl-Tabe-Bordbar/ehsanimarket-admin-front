@@ -15,17 +15,17 @@ const ShippingLabelSheet = forwardRef(function ShippingLabelSheet({ model }, ref
               <PartyBlock
                 titlePrefix="فرستنده"
                 name={model.seller.name}
-                province=""
-                city=""
+                province={model.seller.province}
+                city={model.seller.city}
                 address={model.seller.address}
                 phone={model.seller.phone}
-                postCode=""
+                postCode={model.seller.postCode}
               />
             </td>
             <td className="ship-label-side">
               <div className="ship-label-logo-box">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/images/logo-1.png" alt="" className="ship-label-logo" />
+                <img src={model.seller.logoSrc} alt="" className="ship-label-logo" />
                 {model.seller.instagram ? (
                   <div className="ship-label-ig">{model.seller.instagram}</div>
                 ) : null}

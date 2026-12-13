@@ -844,8 +844,10 @@
 }
 
 .ship-label-logo {
+  display: block;
   width: 78px;
   height: 78px;
+  margin: 0 auto;
   object-fit: contain;
   border: 1px solid #ddd;
   border-radius: 50%;
@@ -854,8 +856,11 @@
 }
 
 .ship-label-ig {
+  display: block;
+  width: 100%;
   margin-top: 10px;
   font-size: 11px;
+  text-align: center;
   direction: ltr;
   unicode-bidi: isolate;
 }

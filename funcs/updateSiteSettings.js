@@ -20,6 +20,13 @@ const TEXT_FIELDS = [
   "whatsapp_url",
   "bale_url",
   "map_embed_url",
+  "shipping_label_name",
+  "shipping_label_instagram",
+  "shipping_label_province",
+  "shipping_label_city",
+  "shipping_label_address",
+  "shipping_label_phone",
+  "shipping_label_post_code",
 ];
 
 const IMAGE_FIELDS = [
@@ -31,6 +38,7 @@ const IMAGE_FIELDS = [
   "contact_banner_mobile",
   "contact_banner_tablet",
   "contact_banner_laptop",
+  "shipping_label_logo",
 ];
 
 async function updateSiteSettings(settingsData, imageFiles = {}) {

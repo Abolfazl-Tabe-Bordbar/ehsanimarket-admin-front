@@ -23,7 +23,7 @@ function formatInvoiceDateTime(value) {
   }
 }
 
-function instagramHandleFromUrl(url) {
+export function instagramHandleFromUrl(url) {
   const raw = String(url || "").trim();
   if (!raw) return "";
   const match = raw.match(/instagram\.com\/([^/?#]+)/i);
