@@ -34,16 +34,34 @@ function PurchaseInvoiceModal({ purchaseInfo, onClose }) {
     setExporting(true);
     try {
       const html2pdf = (await import("html2pdf.js")).default;
-      await html2pdf()
-        .set({
-          margin: [8, 8, 8, 8],
-          filename: `factor-order-${purchaseInfo?.id || "unknown"}.pdf`,
-          image: { type: "jpeg", quality: 0.96 },
-          html2canvas: { scale: 2, useCORS: true, logging: false },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        })
-        .from(node)
-        .save();
+      const prevWidth = node.style.width;
+      const prevMaxWidth = node.style.maxWidth;
+      node.style.width = "794px";
+      node.style.maxWidth = "794px";
+      try {
+        await html2pdf()
+          .set({
+            margin: [8, 8, 8, 8],
+            filename: `factor-order-${purchaseInfo?.id || "unknown"}.pdf`,
+            image: { type: "jpeg", quality: 0.96 },
+            html2canvas: {
+              scale: 2,
+              useCORS: true,
+              logging: false,
+              scrollX: 0,
+              scrollY: 0,
+              width: 794,
+              windowWidth: 794,
+            },
+            pagebreak: { mode: ["avoid-all", "css", "legacy"] },
+            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          })
+          .from(node)
+          .save();
+      } finally {
+        node.style.width = prevWidth;
+        node.style.maxWidth = prevMaxWidth;
+      }
     } catch (error) {
       console.error(error);
       window.print();

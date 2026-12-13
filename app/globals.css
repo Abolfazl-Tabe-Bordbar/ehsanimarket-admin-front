@@ -535,6 +535,15 @@
   font-family: "Vazir", Tahoma, sans-serif !important;
 }
 
+.purchase-invoice-sheet table {
+  border-collapse: collapse;
+}
+
+.purchase-invoice-sheet img {
+  display: inline-block;
+  max-width: none;
+}
+
 @media print {
   body * {
     visibility: hidden;

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { forwardRef } from "react";
-import Image from "next/image";
 import { faNum } from "@/utils/purchaseInvoice";
 
 const th =
@@ -15,64 +14,100 @@ const PurchaseInvoiceSheet = forwardRef(function PurchaseInvoiceSheet({ model },
     <div
       ref={ref}
       dir="rtl"
-      className="purchase-invoice-sheet mx-auto w-full max-w-[210mm] bg-white text-[#222] leading-relaxed p-6 sm:p-8 shadow-sm rounded-lg print:shadow-none print:rounded-none print:text-black"
+      className="purchase-invoice-sheet mx-auto bg-white text-[#222] leading-relaxed p-6 shadow-sm rounded-lg print:shadow-none print:rounded-none print:text-black"
+      style={{ width: "794px", maxWidth: "100%", boxSizing: "border-box" }}
     >
-      <header className="flex items-start justify-between gap-4 mb-4 pb-3 border-b border-[#ccc]">
-        <div className="flex gap-3 items-start min-w-0 flex-1">
-          <div className="shrink-0 w-14 h-14 rounded-full border border-[#ddd] overflow-hidden bg-white flex items-center justify-center">
-            <Image
-              src="/images/logo-1.png"
-              alt=""
-              width={52}
-              height={52}
-              className="w-11 h-11 object-contain"
-            />
-          </div>
-          <div className="min-w-0 text-[10px]">
-            <p className="font-bold text-[11px] leading-5">{model.seller.name}</p>
-            {model.seller.instagram ? (
-              <p className="text-[#555] mt-1">{model.seller.instagram}</p>
-            ) : null}
-          </div>
-        </div>
-        <h1 className="text-2xl font-bold text-[#111] shrink-0 pt-1">فاکتور فروش</h1>
-      </header>
+      <table className="w-full border-collapse mb-4 pb-3 border-b border-[#ccc]">
+        <tbody>
+          <tr>
+            <td className="align-top">
+              <table className="border-collapse">
+                <tbody>
+                  <tr>
+                    <td className="align-middle pr-3">
+                      <div className="w-14 h-14 rounded-full border border-[#ddd] overflow-hidden bg-white text-center leading-[52px]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src="/images/logo-1.png"
+                          alt=""
+                          width={44}
+                          height={44}
+                          className="inline-block align-middle w-11 h-11 object-contain"
+                        />
+                      </div>
+                    </td>
+                    <td className="align-middle text-[10px]">
+                      <p className="font-bold text-[11px] leading-5 m-0">{model.seller.name}</p>
+                      {model.seller.instagram ? (
+                        <p className="text-[#555] mt-1 m-0">{model.seller.instagram}</p>
+                      ) : null}
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+            <td className="align-top text-left whitespace-nowrap pr-0" style={{ width: "160px" }}>
+              <h1 className="text-2xl font-bold text-[#111] m-0">فاکتور فروش</h1>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        <PartyCard
-          label="فروشنده"
-          rows={[
-            ["نام", model.seller.name],
-            ["شماره تماس", model.seller.phone],
-            ["آدرس", model.seller.address],
-          ]}
-        />
-        <PartyCard
-          label="خریدار"
-          rows={[
-            ["نام و نام خانوادگی", model.buyer.name],
-            ["شماره موبایل", model.buyer.phone],
-            ["کد پستی", model.buyer.postCode],
-            [
-              "آدرس",
-              model.buyer.shipTo
-                ? `ارسال به ${model.buyer.shipTo}`
-                : model.buyer.address || "—",
-            ],
-          ]}
-        />
-      </div>
+      <table className="w-full border-collapse mb-4">
+        <tbody>
+          <tr>
+            <td className="align-top w-1/2 pl-1.5">
+              <PartyCard
+                label="فروشنده"
+                rows={[
+                  ["نام", model.seller.name],
+                  ["شماره تماس", model.seller.phone],
+                  ["آدرس", model.seller.address],
+                ]}
+              />
+            </td>
+            <td className="align-top w-1/2 pr-1.5">
+              <PartyCard
+                label="خریدار"
+                rows={[
+                  ["نام و نام خانوادگی", model.buyer.name],
+                  ["شماره موبایل", model.buyer.phone],
+                  ["کد پستی", model.buyer.postCode],
+                  [
+                    "آدرس",
+                    model.buyer.shipTo
+                      ? `ارسال به ${model.buyer.shipTo}`
+                      : model.buyer.address || "—",
+                  ],
+                ]}
+              />
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
       <table className="w-full border-collapse border border-[#bdbdbd] mb-3">
         <thead>
           <tr>
-            <th className={`${th} w-8`}>ردیف</th>
+            <th className={`${th}`} style={{ width: "32px" }}>
+              ردیف
+            </th>
             <th className={th}>نام محصول</th>
-            <th className={`${th} w-16`}>تعداد</th>
-            <th className={`${th} w-24`}>مبلغ واحد (تومان)</th>
-            <th className={`${th} w-24`}>مبلغ کل (تومان)</th>
-            <th className={`${th} w-20`}>تخفیف (تومان)</th>
-            <th className={`${th} w-28`}>مبلغ کل پس از تخفیف (تومان)</th>
+            <th className={th} style={{ width: "56px" }}>
+              تعداد
+            </th>
+            <th className={th} style={{ width: "72px" }}>
+              مبلغ واحد (تومان)
+            </th>
+            <th className={th} style={{ width: "72px" }}>
+              مبلغ کل (تومان)
+            </th>
+            <th className={th} style={{ width: "56px" }}>
+              تخفیف (تومان)
+            </th>
+            <th className={th} style={{ width: "88px" }}>
+              مبلغ کل پس از تخفیف (تومان)
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -97,110 +132,173 @@ const PurchaseInvoiceSheet = forwardRef(function PurchaseInvoiceSheet({ model },
         </tbody>
       </table>
 
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4" dir="ltr">
-        <TotalsBox model={model} />
-        <p className="text-[11px] text-[#333] sm:text-right sm:flex-1 sm:max-w-md" dir="rtl">
-          <span className="font-bold">به حروف: </span>
-          {model.amountInWords}
-        </p>
-      </div>
+      <table className="w-full border-collapse mb-4" dir="ltr">
+        <tbody>
+          <tr>
+            <td className="align-top" style={{ width: "230px", verticalAlign: "top" }}>
+              <TotalsBox model={model} />
+            </td>
+            <td className="align-top px-3" dir="rtl" style={{ verticalAlign: "top" }}>
+              <p className="text-[11px] text-[#333] m-0 leading-6">
+                <span className="font-bold">به حروف: </span>
+                {model.amountInWords}
+              </p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-6 text-[9px]">
-        <MetaCell label="کد پیگیری" value={faNum(model.trackingCode)} />
-        <MetaCell label="شناسه سفارش" value={faNum(model.orderId)} />
-        <MetaCell label="روش پرداخت" value={model.paymentMethod} />
-        <MetaCell label="زمان ثبت" value={model.issueDateTime} />
-        <MetaCell label="روش ارسال" value={model.shippingMethodLabel} className="col-span-2 sm:col-span-1" />
-      </div>
+      <table className="w-full border-collapse mb-6 text-[9px]">
+        <tbody>
+          <tr>
+            <MetaCellTd label="کد پیگیری" value={faNum(model.trackingCode)} />
+            <MetaCellTd label="شناسه سفارش" value={faNum(model.orderId)} />
+            <MetaCellTd label="روش پرداخت" value={model.paymentMethod} />
+            <MetaCellTd label="زمان ثبت" value={model.issueDateTime} />
+            <MetaCellTd label="روش ارسال" value={model.shippingMethodLabel} />
+          </tr>
+        </tbody>
+      </table>
 
-      <div className="grid grid-cols-2 gap-8 pt-4 text-[10px]">
-        <SignatureBlock label="مهر و امضای فروشنده:" />
-        <SignatureBlock label="مهر و امضای خریدار:" />
-      </div>
+      <table className="w-full border-collapse pt-4 text-[10px]">
+        <tbody>
+          <tr>
+            <td className="align-top w-1/2 pr-4">
+              <SignatureBlock label="مهر و امضای فروشنده:" />
+            </td>
+            <td className="align-top w-1/2 pl-4">
+              <SignatureBlock label="مهر و امضای خریدار:" />
+            </td>
+          </tr>
+        </tbody>
+      </table>
     </div>
   );
 });
 
 function PartyCard({ label, rows }) {
   return (
-    <div className="flex rounded-lg border border-[#ccc] overflow-hidden min-h-[110px] bg-white">
-      <h2 className="w-9 shrink-0 bg-[#ebebeb] border-l border-[#ccc] flex items-center justify-center text-[11px] font-bold text-[#444] [writing-mode:vertical-rl] rotate-180">
-        {label}
-      </h2>
-      <div className="flex-1 p-3 space-y-1.5 text-[10px]">
-        {rows.map(([title, value]) => {
-          const text = String(value || "").trim();
-          if (!text) return null;
-          return (
-            <p key={title} className="leading-5">
-              <span className="font-bold">{title}:</span> {text}
-            </p>
-          );
-        })}
-      </div>
+    <table
+      className="w-full border border-[#ccc] border-collapse rounded-lg overflow-hidden bg-white"
+      style={{ minHeight: "110px" }}
+    >
+      <tbody>
+        <tr>
+          <td
+            className="bg-[#ebebeb] border-l border-[#ccc] text-center align-middle"
+            style={{ width: "32px", verticalAlign: "middle" }}
+          >
+            <VerticalLabel text={label} />
+          </td>
+          <td
+            className="align-top p-3 text-[10px] bg-white"
+            style={{ verticalAlign: "top" }}
+          >
+            {rows.map(([title, value]) => {
+              const text = String(value || "").trim();
+              if (!text) return null;
+              return (
+                <p key={title} className="leading-5 m-0 mb-1.5 last:mb-0">
+                  <span className="font-bold">{title}:</span> {text}
+                </p>
+              );
+            })}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  );
+}
+
+/** بدون writing-mode — برای html2pdf پایدارتر است */
+function VerticalLabel({ text }) {
+  return (
+    <div className="py-2 px-0.5">
+      {String(text)
+        .split("")
+        .map((ch, i) => (
+          <span
+            key={`${ch}-${i}`}
+            className="block text-[11px] font-bold text-[#444] leading-4"
+          >
+            {ch}
+          </span>
+        ))}
     </div>
   );
 }
 
 function TotalsBox({ model }) {
   return (
-    <div className="border border-[#bdbdbd] rounded-sm overflow-hidden w-full max-w-[220px] shrink-0 text-[10px]" dir="rtl">
-      <div className="flex justify-between gap-4 px-3 py-2 border-b border-[#bdbdbd] bg-[#fafafa]">
-        <span>جمع کل</span>
-        <span className="font-bold">{faNum(model.productsSubtotal)}</span>
-      </div>
-      {model.shippingCost > 0 ? (
-        <div className="flex justify-between gap-4 px-3 py-2 border-b border-[#bdbdbd]">
-          <span>هزینه ارسال</span>
-          <span>
-            {faNum(model.shippingCost)} <span className="text-[9px]">+</span>
-          </span>
-        </div>
-      ) : null}
-      {model.pickupFee > 0 ? (
-        <div className="flex justify-between gap-4 px-3 py-2 border-b border-[#bdbdbd]">
-          <span>هزینه جمع‌آوری</span>
-          <span>
-            {faNum(model.pickupFee)} <span className="text-[9px]">+</span>
-          </span>
-        </div>
-      ) : null}
-      {model.discountAmount > 0 ? (
-        <div className="flex justify-between gap-4 px-3 py-2 border-b border-[#bdbdbd] text-red-700">
-          <span>تخفیف</span>
-          <span>−{faNum(model.discountAmount)}</span>
-        </div>
-      ) : null}
-      <div className="flex justify-between gap-4 px-3 py-2.5 font-bold text-[11px] bg-[#f5f5f5]">
-        <span>مبلغ کل قابل پرداخت</span>
-        <span>{faNum(model.grandTotal)}</span>
-      </div>
-      {model.loyaltySavings > 0 ? (
-        <p className="px-3 py-2 text-[9px] text-[#666] border-t border-[#e0e0e0]" dir="rtl">
-          سود امتیاز{model.loyaltyClassName ? ` (${model.loyaltyClassName})` : ""}:{" "}
-          {faNum(model.loyaltySavings)} تومان (در قیمت کالا لحاظ شده)
-        </p>
-      ) : null}
-    </div>
+    <table
+      className="border border-[#bdbdbd] border-collapse text-[10px]"
+      dir="rtl"
+      style={{ width: "220px" }}
+    >
+      <tbody>
+        <tr className="bg-[#fafafa]">
+          <td className="px-3 py-2 border-b border-[#bdbdbd]">جمع کل</td>
+          <td className="px-3 py-2 border-b border-[#bdbdbd] text-left font-bold whitespace-nowrap">
+            {faNum(model.productsSubtotal)}
+          </td>
+        </tr>
+        {model.shippingCost > 0 ? (
+          <tr>
+            <td className="px-3 py-2 border-b border-[#bdbdbd]">هزینه ارسال</td>
+            <td className="px-3 py-2 border-b border-[#bdbdbd] text-left whitespace-nowrap">
+              {faNum(model.shippingCost)} +
+            </td>
+          </tr>
+        ) : null}
+        {model.pickupFee > 0 ? (
+          <tr>
+            <td className="px-3 py-2 border-b border-[#bdbdbd]">هزینه جمع‌آوری</td>
+            <td className="px-3 py-2 border-b border-[#bdbdbd] text-left whitespace-nowrap">
+              {faNum(model.pickupFee)} +
+            </td>
+          </tr>
+        ) : null}
+        {model.discountAmount > 0 ? (
+          <tr className="text-red-700">
+            <td className="px-3 py-2 border-b border-[#bdbdbd]">تخفیف</td>
+            <td className="px-3 py-2 border-b border-[#bdbdbd] text-left whitespace-nowrap">
+              −{faNum(model.discountAmount)}
+            </td>
+          </tr>
+        ) : null}
+        <tr className="bg-[#f5f5f5] font-bold text-[11px]">
+          <td className="px-3 py-2.5">مبلغ کل قابل پرداخت</td>
+          <td className="px-3 py-2.5 text-left whitespace-nowrap">{faNum(model.grandTotal)}</td>
+        </tr>
+        {model.loyaltySavings > 0 ? (
+          <tr>
+            <td colSpan={2} className="px-3 py-2 text-[9px] text-[#666] border-t border-[#e0e0e0]">
+              سود امتیاز{model.loyaltyClassName ? ` (${model.loyaltyClassName})` : ""}:{" "}
+              {faNum(model.loyaltySavings)} تومان (در قیمت کالا لحاظ شده)
+            </td>
+          </tr>
+        ) : null}
+      </tbody>
+    </table>
   );
 }
 
-function MetaCell({ label, value, className = "" }) {
+function MetaCellTd({ label, value }) {
   return (
-    <div
-      className={`border border-[#ccc] rounded-md px-2 py-2 bg-[#fafafa] text-center ${className}`}
-    >
-      <p className="text-[#888] mb-0.5">{label}</p>
-      <p className="font-bold text-[#222] break-all">{value}</p>
-    </div>
+    <td className="align-top p-1" style={{ width: "20%" }}>
+      <div className="border border-[#ccc] rounded-md px-2 py-2 bg-[#fafafa] text-center h-full box-border">
+        <p className="text-[#888] mb-1 m-0 leading-4">{label}</p>
+        <p className="font-bold text-[#222] m-0 leading-4 break-words">{value}</p>
+      </div>
+    </td>
   );
 }
 
 function SignatureBlock({ label }) {
   return (
     <div>
-      <p className="mb-8 text-[#444]">{label}</p>
-      <div className="border-b border-dotted border-[#999] min-h-[1px]" />
+      <p className="mb-8 text-[#444] m-0">{label}</p>
+      <div className="border-b border-dotted border-[#999]" style={{ height: "1px" }} />
     </div>
   );
 }
