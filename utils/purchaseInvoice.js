@@ -91,11 +91,14 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
   };
 
   const issuedAt = purchaseInfo?.paid_at || purchaseInfo?.createdAt;
-  const trackingCode =
-    purchaseInfo?.payment?.ref_id ||
-    purchaseInfo?.payment_ref ||
-    purchaseInfo?.id ||
-    "—";
+  const rawRef =
+    purchaseInfo?.payment?.ref_id ??
+    purchaseInfo?.payment_ref ??
+    purchaseInfo?.ref_id ??
+    null;
+  const trackingCode = rawRef === 0 || rawRef === "0" || rawRef == null || rawRef === ""
+    ? "—"
+    : String(rawRef);
 
   return {
     orderId: purchaseInfo?.id,
