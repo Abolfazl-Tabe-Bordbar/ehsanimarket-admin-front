@@ -1,18 +1,34 @@
 import { formatOrderItemQuantityFa, unitPriceFromBasis } from "@/funcs/priceBasisDisplay";
+import { tomansToPersianWords } from "@/utils/persianAmountWords";
 
 export const faNum = (value) => Number(value || 0).toLocaleString("fa-IR");
 
-export function formatInvoiceDate(value) {
+function formatInvoiceDateTime(value) {
   if (!value) return "—";
   try {
-    return new Date(value).toLocaleDateString("fa-IR", {
+    const d = new Date(value);
+    const date = d.toLocaleDateString("fa-IR", {
       year: "numeric",
-      month: "long",
-      day: "numeric",
+      month: "2-digit",
+      day: "2-digit",
     });
+    const time = d.toLocaleTimeString("fa-IR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    return `${date} ${time}`;
   } catch {
     return "—";
   }
+}
+
+function instagramHandleFromUrl(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  const match = raw.match(/instagram\.com\/([^/?#]+)/i);
+  if (match?.[1]) return `@${match[1].replace(/^@/, "")}`;
+  return raw.startsWith("@") ? raw : `@${raw.replace(/^@/, "")}`;
 }
 
 export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
@@ -22,16 +38,17 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
     const unitPrice = unitPriceFromBasis(item.product_price, basis);
     const lineTotal = Number(item.total_price) || unitPrice * Number(item.count || 0);
     const variantParts = [item.variant_color, item.variant_design].filter(Boolean);
-    const name = [item.product_name, variantParts.length ? `(${variantParts.join(" / ")})` : ""]
-      .filter(Boolean)
-      .join(" ");
+    const variantLabel = variantParts.length ? variantParts.join(" / ") : "";
 
     return {
       index: index + 1,
-      name,
+      name: item.product_name || "—",
+      variantLabel,
       quantityLabel: formatOrderItemQuantityFa(item),
       unitPrice,
       lineTotal,
+      lineDiscount: 0,
+      lineTotalAfterDiscount: lineTotal,
       basis,
       bundlePrice: Number(item.product_price) || 0,
     };
@@ -45,15 +62,16 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
   const grandTotal = Number(purchaseInfo?.total_price) || 0;
   const isPickup = purchaseInfo?.delivery_method === "pickup";
 
+  const sellerPhone = [siteSettings?.phone_mobile, siteSettings?.phone_landline]
+    .map((p) => String(p || "").trim())
+    .find(Boolean);
+
   const seller = {
     name:
       siteSettings?.about_title?.trim() || "لوازم قنادی و ظروف یکبارمصرف احسانی",
     address: siteSettings?.address?.trim() || "",
-    phone:
-      [siteSettings?.phone_mobile, siteSettings?.phone_landline]
-        .filter((p) => String(p || "").trim())
-        .join(" — ") || "",
-    email: siteSettings?.email?.trim() || "",
+    phone: sellerPhone || "",
+    instagram: instagramHandleFromUrl(siteSettings?.instagram_url),
   };
 
   const buyer = {
@@ -63,15 +81,30 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
     city: user.city?.trim() || "—",
     address: user.address?.trim() || "—",
     postCode: user.post_code || "—",
+    shipTo: [
+      user.province?.trim(),
+      user.city?.trim(),
+      user.address?.trim(),
+    ]
+      .filter(Boolean)
+      .join("، "),
   };
+
+  const issuedAt = purchaseInfo?.paid_at || purchaseInfo?.createdAt;
+  const trackingCode =
+    purchaseInfo?.payment?.ref_id ||
+    purchaseInfo?.payment_ref ||
+    purchaseInfo?.id ||
+    "—";
 
   return {
     orderId: purchaseInfo?.id,
-    invoiceNumber: String(purchaseInfo?.id || "").padStart(6, "0"),
-    issueDate: formatInvoiceDate(purchaseInfo?.paid_at || purchaseInfo?.createdAt),
-    paymentRef: purchaseInfo?.payment?.ref_id || null,
+    trackingCode,
+    issueDateTime: formatInvoiceDateTime(issuedAt),
     paymentMethod:
-      purchaseInfo?.payment_method === "cash" ? "نقد / کارت‌به‌کارت" : "درگاه آنلاین",
+      purchaseInfo?.payment_method === "cash" ? "کارت به کارت" : "درگاه آنلاین",
+    shippingMethodLabel: isPickup ? "تحویل از شعبه" : "پست پیشتاز",
+    amountInWords: tomansToPersianWords(grandTotal),
     seller,
     buyer,
     items,
@@ -83,6 +116,5 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
     loyaltyClassName: purchaseInfo?.customer_class_name || "",
     grandTotal,
     isPickup,
-    deliveryLabel: isPickup ? "تحویل از شعبه" : "ارسال پستی",
   };
 }
