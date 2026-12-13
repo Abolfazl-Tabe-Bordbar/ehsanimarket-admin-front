@@ -14,6 +14,7 @@ import getCookie from "@/funcs/cookies/getCookie";
 import Loader from "@/components/modules/Loader";
 import { getCitiesByProvince, getProvinceNames } from "@/data/iranLocations";
 import UsersImportPanel from "./UsersImportPanel";
+import UsersBulkUpdatePanel from "./UsersBulkUpdatePanel";
 
 function buildFilterQuery(province, city, q, tagId, customerClassId) {
   const params = new URLSearchParams();
@@ -226,6 +227,8 @@ function UsersList({ data }) {
       />
 
       <UsersImportPanel onImported={() => loadUsers(currentPage, currentFilters)} />
+
+      <UsersBulkUpdatePanel onUpdated={() => loadUsers(currentPage, currentFilters)} />
 
       <div className="admin-section">
         <div className="flex flex-col lg:flex-row lg:items-end gap-4">
