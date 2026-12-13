@@ -12,6 +12,7 @@ async function getUsers(token, page, limit, filters = {}) {
     if (filters.city) params.set("city", filters.city);
     if (filters.q) params.set("q", filters.q);
     if (filters.tag_id) params.set("tag_id", filters.tag_id);
+    if (filters.customer_class_id) params.set("customer_class_id", filters.customer_class_id);
 
     const res = await fetch(`${baseUrl}/users?${params.toString()}`, {
       headers: {

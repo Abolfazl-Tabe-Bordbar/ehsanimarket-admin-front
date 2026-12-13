@@ -7,6 +7,7 @@ import AdminSearchBar from "@/components/admin/ui/AdminSearchBar";
 import { useRouter, useSearchParams } from "next/navigation";
 import getUsers from "@/funcs/getUsers";
 import getUserTags from "@/funcs/getUserTags";
+import getCustomerClassesAdmin from "@/funcs/getCustomerClassesAdmin";
 import exportUsersExcel from "@/funcs/exportUsersExcel";
 import CustomPagination from "@/components/modules/CustomPagination";
 import getCookie from "@/funcs/cookies/getCookie";
@@ -14,12 +15,13 @@ import Loader from "@/components/modules/Loader";
 import { getCitiesByProvince, getProvinceNames } from "@/data/iranLocations";
 import UsersImportPanel from "./UsersImportPanel";
 
-function buildFilterQuery(province, city, q, tagId) {
+function buildFilterQuery(province, city, q, tagId, customerClassId) {
   const params = new URLSearchParams();
   if (province) params.set("province", province);
   if (city) params.set("city", city);
   if (q) params.set("q", q);
   if (tagId) params.set("tag_id", tagId);
+  if (customerClassId) params.set("customer_class_id", customerClassId);
   const query = params.toString();
   return query ? `&${query}` : "";
 }
@@ -29,6 +31,7 @@ function UsersList({ data }) {
   const [isLoading, setIsLoading] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
   const [tagOptions, setTagOptions] = useState([]);
+  const [customerClassOptions, setCustomerClassOptions] = useState([]);
   const requestIdRef = useRef(0);
 
   const searchParams = useSearchParams();
@@ -40,6 +43,7 @@ function UsersList({ data }) {
   const cityFilter = searchParams.get("city") || "";
   const searchValue = searchParams.get("q") || "";
   const tagFilter = searchParams.get("tag_id") || "";
+  const customerClassFilter = searchParams.get("customer_class_id") || "";
   const [searchInput, setSearchInput] = useState(searchValue);
   const totalPages = Math.max(1, Math.ceil((shownData?.countAll || 0) / itemsPerPage));
 
@@ -53,7 +57,8 @@ function UsersList({ data }) {
     provinceFilter,
     cityFilter,
     searchValue,
-    tagFilter
+    tagFilter,
+    customerClassFilter
   );
 
   useEffect(() => {
@@ -66,8 +71,9 @@ function UsersList({ data }) {
       city: cityFilter,
       q: searchValue,
       tag_id: tagFilter,
+      customer_class_id: customerClassFilter,
     }),
-    [provinceFilter, cityFilter, searchValue, tagFilter]
+    [provinceFilter, cityFilter, searchValue, tagFilter, customerClassFilter]
   );
 
   const loadUsers = useCallback(
@@ -94,13 +100,14 @@ function UsersList({ data }) {
     [itemsPerPage]
   );
 
-  const pushFiltersToUrl = (page, province, city, q, tagId) => {
+  const pushFiltersToUrl = (page, province, city, q, tagId, customerClassId) => {
     const params = new URLSearchParams();
     params.set("p", String(page));
     if (province) params.set("province", province);
     if (city) params.set("city", city);
     if (q?.trim()) params.set("q", q.trim());
     if (tagId) params.set("tag_id", tagId);
+    if (customerClassId) params.set("customer_class_id", customerClassId);
     router.push(`/p-admin/users?${params.toString()}`);
   };
 
@@ -108,25 +115,41 @@ function UsersList({ data }) {
     const nextProvince = key === "province" ? value : provinceFilter;
     const nextCity = key === "province" ? "" : key === "city" ? value : cityFilter;
     const nextTag = key === "tag_id" ? value : tagFilter;
+    const nextClass =
+      key === "customer_class_id" ? value : customerClassFilter;
     const nextFilters = {
       province: nextProvince,
       city: nextCity,
       q: searchValue,
       tag_id: nextTag,
+      customer_class_id: nextClass,
     };
 
-    pushFiltersToUrl(1, nextProvince, nextCity, searchValue, nextTag);
+    pushFiltersToUrl(1, nextProvince, nextCity, searchValue, nextTag, nextClass);
     loadUsers(1, nextFilters);
   };
 
   const searchHandler = (value) => {
-    pushFiltersToUrl(1, provinceFilter, cityFilter, value.trim(), tagFilter);
+    pushFiltersToUrl(
+      1,
+      provinceFilter,
+      cityFilter,
+      value.trim(),
+      tagFilter,
+      customerClassFilter
+    );
   };
 
   const clearFilters = () => {
     setSearchInput("");
     router.push("/p-admin/users?p=1");
-    loadUsers(1, { province: "", city: "", q: "", tag_id: "" });
+    loadUsers(1, {
+      province: "",
+      city: "",
+      q: "",
+      tag_id: "",
+      customer_class_id: "",
+    });
   };
 
   const exportHandler = () => {
@@ -135,6 +158,8 @@ function UsersList({ data }) {
       province: provinceFilter,
       city: cityFilter,
       q: searchValue.trim() || undefined,
+      tag_id: tagFilter || undefined,
+      customer_class_id: customerClassFilter || undefined,
     })
       .then((res) => {
         if (res?.status) {
@@ -144,8 +169,12 @@ function UsersList({ data }) {
   };
 
   useEffect(() => {
-    getUserTags(getCookie("ramian-pakhsh-admin")).then((res) => {
+    const token = getCookie("ramian-pakhsh-admin");
+    getUserTags(token).then((res) => {
       if (res?.status) setTagOptions(res.body || []);
+    });
+    getCustomerClassesAdmin(token).then((res) => {
+      if (res?.status) setCustomerClassOptions(res.body || []);
     });
   }, []);
 
@@ -156,12 +185,32 @@ function UsersList({ data }) {
   useEffect(() => {
     const maxPage = Math.max(1, Math.ceil((shownData?.countAll || 0) / itemsPerPage));
     if ((shownData?.countAll || 0) > 0 && currentPage > maxPage) {
-      pushFiltersToUrl(maxPage, provinceFilter, cityFilter, searchValue, tagFilter);
+      pushFiltersToUrl(
+        maxPage,
+        provinceFilter,
+        cityFilter,
+        searchValue,
+        tagFilter,
+        customerClassFilter
+      );
     }
-  }, [shownData?.countAll, currentPage, provinceFilter, cityFilter, searchValue, tagFilter, itemsPerPage]);
+  }, [
+    shownData?.countAll,
+    currentPage,
+    provinceFilter,
+    cityFilter,
+    searchValue,
+    tagFilter,
+    customerClassFilter,
+    itemsPerPage,
+  ]);
 
   const hasActiveFilters = Boolean(
-    provinceFilter || cityFilter || searchValue.trim() || tagFilter
+    provinceFilter ||
+      cityFilter ||
+      searchValue.trim() ||
+      tagFilter ||
+      customerClassFilter
   );
 
   return (
@@ -180,7 +229,7 @@ function UsersList({ data }) {
 
       <div className="admin-section">
         <div className="flex flex-col lg:flex-row lg:items-end gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 flex-1">
             <div>
               <label htmlFor="province-filter" className="block text-xs font-bold text-gray-600 mb-2">
                 استان
@@ -234,6 +283,32 @@ function UsersList({ data }) {
                 {tagOptions.map((tag) => (
                   <option key={tag.id} value={tag.id}>
                     {tag.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label
+                htmlFor="customer-class-filter"
+                className="block text-xs font-bold text-gray-600 mb-2"
+              >
+                کلاس مشتری
+              </label>
+              <select
+                id="customer-class-filter"
+                className="admin-input"
+                value={customerClassFilter}
+                onChange={(e) => updateFilter("customer_class_id", e.target.value)}
+              >
+                <option value="">همه کلاس‌ها</option>
+                <option value="none">بدون کلاس</option>
+                {customerClassOptions.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                    {row.discount_percent != null
+                      ? ` (${Number(row.discount_percent).toLocaleString("fa-IR")}٪)`
+                      : ""}
                   </option>
                 ))}
               </select>

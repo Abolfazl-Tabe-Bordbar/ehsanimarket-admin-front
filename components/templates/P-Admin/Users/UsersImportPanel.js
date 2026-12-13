@@ -118,8 +118,9 @@ function UsersImportPanel({ onImported }) {
           <p className="text-sm font-bold text-gray-800">ورود کاربران از اکسل</p>
           <p className="mt-1 text-xs leading-6 text-gray-500">
             فایل را بارگذاری کنید، پیش‌نمایش بگیرید و سپس ثبت را تأیید کنید.
-            ستون «تگ کاربر» اختیاری است؛ نام تگ‌های از قبل تعریف‌شده را بنویسید و برای
-            چند تگ، آن‌ها را با کاما جدا کنید (مثال: VIP، عمده‌فروش).
+            ستون «تگ کاربر» و «کلاس مشتری» اختیاری‌اند. تگ‌ها را با کاما جدا کنید.
+            برای کلاس، دقیقاً نام کلاس تعریف‌شده در پنل را بنویسید؛ خالی = کلاس پیش‌فرض
+            ثبت‌نام، «بدون کلاس» = بدون تخفیف وفاداری.
           </p>
         </div>
         <button
@@ -259,6 +260,7 @@ function UsersImportPanel({ onImported }) {
                   <th>استان</th>
                   <th>شهر</th>
                   <th>تگ کاربر</th>
+                  <th>کلاس مشتری</th>
                   <th>وضعیت</th>
                   <th>توضیح</th>
                 </tr>
@@ -276,6 +278,13 @@ function UsersImportPanel({ onImported }) {
                       <td>{row.province || "—"}</td>
                       <td>{row.city || "—"}</td>
                       <td>{row.user_tags || row.tag_names?.join("، ") || "—"}</td>
+                      <td>
+                        {row.customer_class_name
+                          ? row.customer_class_name
+                          : String(row.customer_class || "").trim()
+                            ? row.customer_class
+                            : "پیش‌فرض"}
+                      </td>
                       <td>
                         <span className={`rounded-full px-2 py-0.5 ${statusInfo.className}`}>
                           {statusInfo.text}

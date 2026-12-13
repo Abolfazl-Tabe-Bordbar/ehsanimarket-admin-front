@@ -19,6 +19,8 @@ async function Users({ searchParams }) {
       province: params.province,
       city: params.city,
       q: params.q,
+      tag_id: params.tag_id,
+      customer_class_id: params.customer_class_id,
     }
   );
 
