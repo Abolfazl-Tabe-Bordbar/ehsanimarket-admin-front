@@ -773,41 +773,41 @@
 @media print {
   @page {
     size: A4 portrait;
-    margin: 8mm;
+    margin: 10mm;
   }
 
   html,
   body {
+    margin: 0 !important;
+    padding: 0 !important;
     height: auto !important;
     overflow: visible !important;
     background: #fff !important;
   }
 
-  body * {
-    visibility: hidden !important;
-  }
-
-  .invoice-print-root,
-  .invoice-print-root *,
-  .inv-sheet,
-  .inv-sheet * {
-    visibility: visible !important;
+  /* صفحه لیست خریدها جا می‌گرفت چون visibility:hidden هنوز فضا می‌گیرد */
+  html.printing-invoice body > *:not(.invoice-print-root) {
+    display: none !important;
   }
 
   .invoice-print-root {
+    display: block !important;
     position: static !important;
     inset: auto !important;
-    display: block !important;
-    background: transparent !important;
-    backdrop-filter: none !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    overflow: visible !important;
+    width: 100% !important;
     height: auto !important;
     max-height: none !important;
+    overflow: visible !important;
+    background: #fff !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    box-shadow: none !important;
   }
 
   .invoice-print-panel {
+    display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
@@ -826,6 +826,7 @@
   }
 
   .invoice-print-body {
+    display: block !important;
     overflow: visible !important;
     max-height: none !important;
     height: auto !important;
@@ -836,6 +837,7 @@
   }
 
   .inv-sheet {
+    display: block !important;
     position: static !important;
     width: 100% !important;
     max-width: none !important;
@@ -843,7 +845,5 @@
     margin: 0 !important;
     box-shadow: none !important;
     overflow: visible !important;
-    page-break-inside: avoid;
-    break-inside: avoid;
   }
 }
