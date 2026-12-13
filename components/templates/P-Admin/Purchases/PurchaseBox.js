@@ -30,7 +30,9 @@ import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
 import Cod24PurchasePanel from "./Cod24PurchasePanel";
 import PurchaseInvoiceModal from "./PurchaseInvoiceModal";
+import ShippingLabelModal from "./ShippingLabelModal";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 
 function MetaItem({ icon: Icon, label, value, highlight = false, copyValue = null }) {
   return (
@@ -66,6 +68,7 @@ function PurchaseBox({
   const [isPurchaseDetailsModalShow, setIsPurchaseDetailsModalShow] =
     useState(false);
   const [isInvoiceModalShow, setIsInvoiceModalShow] = useState(false);
+  const [isShippingLabelShow, setIsShippingLabelShow] = useState(false);
   const [activePanel, setActivePanel] = useState(null);
 
   const openRejectPanel = () => {
@@ -137,6 +140,13 @@ function PurchaseBox({
         <PurchaseInvoiceModal
           purchaseInfo={purchaseInfo}
           onClose={() => setIsInvoiceModalShow(false)}
+        />
+      ) : null}
+
+      {isShippingLabelShow ? (
+        <ShippingLabelModal
+          purchaseInfo={purchaseInfo}
+          onClose={() => setIsShippingLabelShow(false)}
         />
       ) : null}
 
@@ -267,6 +277,14 @@ function PurchaseBox({
               >
                 <DescriptionOutlinedIcon sx={{ fontSize: 17 }} />
                 فاکتور
+              </button>
+              <button
+                type="button"
+                className="inline-flex items-center justify-center gap-1 text-sm font-medium text-brand-navy hover:text-[#00386b] transition-colors"
+                onClick={() => setIsShippingLabelShow(true)}
+              >
+                <LocalShippingOutlinedIcon sx={{ fontSize: 17 }} />
+                لیبل ارسال
               </button>
             </div>
 

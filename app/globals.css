@@ -770,6 +770,120 @@
   height: 36px;
 }
 
+.ship-label-sheet,
+.ship-label-sheet * {
+  font-family: "Vazir", Tahoma, sans-serif !important;
+  box-sizing: border-box;
+}
+
+.ship-label-sheet {
+  width: 100%;
+  max-width: 148mm;
+  margin: 0 auto;
+  background: #fff;
+  color: #111;
+  padding: 10px;
+}
+
+.ship-label-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 8px;
+}
+
+.ship-label-main {
+  width: 68%;
+  vertical-align: top;
+}
+
+.ship-label-side {
+  width: 32%;
+  vertical-align: top;
+}
+
+.ship-label-party,
+.ship-label-logo-box,
+.ship-label-sticker,
+.ship-label-chip {
+  border: 1px solid #444;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.ship-label-party {
+  padding: 14px 16px 16px;
+  min-height: 150px;
+}
+
+.ship-label-party-title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.ship-label-fields {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.85;
+}
+
+.ship-label-fields td {
+  vertical-align: top;
+  padding: 1px 4px;
+  width: 50%;
+}
+
+.ship-label-logo-box {
+  height: 100%;
+  min-height: 150px;
+  text-align: center;
+  padding: 16px 8px;
+}
+
+.ship-label-logo {
+  width: 78px;
+  height: 78px;
+  object-fit: contain;
+  border: 1px solid #ddd;
+  border-radius: 50%;
+  padding: 6px;
+  background: #fff;
+}
+
+.ship-label-ig {
+  margin-top: 10px;
+  font-size: 11px;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.ship-label-sticker {
+  min-height: 220px;
+  height: 100%;
+  border-style: dashed;
+  border-width: 2px;
+  border-color: #9a9a9a;
+  text-align: center;
+  vertical-align: middle;
+  color: #888;
+  font-size: 13px;
+  padding-top: 95px;
+}
+
+.ship-label-foot {
+  vertical-align: top;
+}
+
+.ship-label-chip {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 10px 8px;
+}
+
 @media print {
   @page {
     size: A4 portrait;
@@ -786,7 +900,8 @@
   }
 
   /* صفحه لیست خریدها جا می‌گرفت چون visibility:hidden هنوز فضا می‌گیرد */
-  html.printing-invoice body > *:not(.invoice-print-root) {
+  html.printing-invoice body > *:not(.invoice-print-root),
+  html.printing-label body > *:not(.label-print-root) {
     display: none !important;
   }
 
@@ -845,5 +960,27 @@
     margin: 0 !important;
     box-shadow: none !important;
     overflow: visible !important;
+  }
+
+  .label-print-root,
+  .label-print-panel,
+  .label-print-body,
+  .ship-label-sheet {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+    border-radius: 0 !important;
   }
 }
