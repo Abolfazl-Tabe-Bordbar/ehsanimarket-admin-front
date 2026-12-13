@@ -32,28 +32,28 @@ function PurchaseInvoiceModal({ purchaseInfo, onClose }) {
   };
 
   return (
-    <div className="admin-modal-overlay z-[10040]" onClick={onClose}>
+    <div className="admin-modal-overlay invoice-print-root z-[10040]" onClick={onClose}>
       <div
-        className="admin-modal-panel !max-w-[min(96vw,900px)] !py-5 !px-4 sm:!px-6 max-h-[92vh] flex flex-col"
+        className="admin-modal-panel invoice-print-panel !max-w-[min(96vw,900px)] !py-5 !px-4 sm:!px-6 max-h-[92vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {loadingSettings && <Loader />}
 
         <button
           type="button"
-          className="admin-modal-close"
+          className="admin-modal-close no-print"
           onClick={onClose}
           aria-label="بستن"
         >
           <CloseIcon fontSize="small" />
         </button>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pr-8 pb-4 border-b border-gray-100">
+        <div className="no-print flex flex-wrap items-center justify-between gap-3 pr-8 pb-4 border-b border-gray-100">
           <InvoiceModalTitle purchaseInfo={purchaseInfo} />
           <InvoiceModalActions onDownload={downloadPdf} onClose={onClose} disabled={!model} />
         </div>
 
-        <div className="overflow-y-auto flex-1 min-h-0 py-4 px-1 bg-gray-100/80 rounded-xl print:overflow-visible print:bg-white print:p-0">
+        <div className="invoice-print-body overflow-y-auto flex-1 min-h-0 py-4 px-1 bg-gray-100/80 rounded-xl">
           {model ? <PurchaseInvoiceSheet ref={sheetRef} model={model} /> : null}
         </div>
       </div>

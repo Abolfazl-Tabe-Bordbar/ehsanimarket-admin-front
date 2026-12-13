@@ -141,12 +141,7 @@ function PartyCard({ label, rows }) {
       <tbody>
         <tr>
           <td className="inv-party-label">
-            {label.split("").map((ch, i) => (
-              <span key={`${ch}-${i}`}>
-                {ch}
-                {i < label.length - 1 ? <br /> : null}
-              </span>
-            ))}
+            <span className="inv-party-label-text">{label}</span>
           </td>
           <td className="inv-party-body">
             {rows.map(([title, value]) => {
