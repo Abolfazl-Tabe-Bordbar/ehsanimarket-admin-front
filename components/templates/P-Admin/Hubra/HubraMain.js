@@ -338,7 +338,10 @@ function HubraMain() {
                     >
                       {item.image && <img src={`${uploadUrl}/products/${item.image}`} alt="" className="h-9 w-9 rounded-lg bg-gray-50 object-contain" />}
                       <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span>
-                      <span className="text-xs text-gray-400">{fa(Number(item.totalPrice) > 0 ? item.totalPrice : item.price)} تومان</span>
+                      <span className="text-xs text-gray-400">
+                        {fa(item.display_unit_price ?? item.price)} تومان
+                        {Number(item.price_basis) > 1 ? " / هر عدد" : ""}
+                      </span>
                     </button>
                   ))}
                 </div>
