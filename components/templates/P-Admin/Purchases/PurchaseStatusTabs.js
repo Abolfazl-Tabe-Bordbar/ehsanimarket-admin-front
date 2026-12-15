@@ -5,6 +5,7 @@ import Inventory2OutlinedIcon from "@mui/icons-material/Inventory2Outlined";
 import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
+import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 
 const tabs = [
   {
@@ -80,6 +81,21 @@ const tabs = [
       iconActive: "bg-white/20 text-white",
       countIdle: "bg-rose-500 text-white",
       countActive: "bg-white text-rose-600",
+    },
+  },
+  {
+    key: "credit",
+    label: "خریدهای اعتباری",
+    hint: "سفارش‌های اعتباری فروشنده — چک و مدارک",
+    icon: ReceiptLongOutlinedIcon,
+    theme: {
+      idle: "border-violet-200/80 bg-gradient-to-b from-violet-50 to-purple-50/50 text-violet-900 hover:border-violet-300 hover:shadow-sm",
+      active:
+        "border-violet-500 bg-gradient-to-b from-violet-600 to-purple-600 text-white shadow-md shadow-violet-200/70",
+      iconIdle: "bg-violet-100 text-violet-700",
+      iconActive: "bg-white/20 text-white",
+      countIdle: "bg-violet-600 text-white",
+      countActive: "bg-white text-violet-700",
     },
   },
 ];

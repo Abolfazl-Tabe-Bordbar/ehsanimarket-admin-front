@@ -24,6 +24,7 @@ import {
   CelebrationOutlined,
   Inventory2Outlined,
   OutboxOutlined,
+  ReceiptLongOutlined,
   CampaignOutlined,
   WorkspacePremiumOutlined,
   SupportAgentOutlined,
@@ -108,6 +109,15 @@ export const adminNavGroups = [
         label: "دلایل رد خرید",
         description: "تعریف دلایل آماده برای رد سفارش",
         icon: BlockOutlined,
+      },
+      {
+        href: "/p-admin/purchases?p=1&status=credit",
+        path: "/p-admin/purchases",
+        matchStatus: "credit",
+        parentPath: "/p-admin/purchases",
+        label: "خریدهای اعتباری",
+        description: "پیگیری سفارش‌های اعتباری و تیکت چک",
+        icon: ReceiptLongOutlined,
       },
       {
         href: "/p-admin/sellers",
@@ -463,6 +473,7 @@ export function getNavItemByPath(pathname, stage = null) {
     adminNavItems.find(
       (item) =>
         !item.matchStage &&
+        !item.matchStatus &&
         (item.path === pathname || pathname.startsWith(`${item.path}/`))
     ) || null
   );

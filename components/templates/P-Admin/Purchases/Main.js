@@ -37,7 +37,8 @@ const quickLinks = [
 ];
 
 function Main({ status, purchasesByStatus = {} }) {
-  const activePurchases = purchasesByStatus[status] || purchasesByStatus.pending;
+  const activePurchases =
+    purchasesByStatus[status] || (status === "credit" ? purchasesByStatus.credit : purchasesByStatus.pending);
   const tabCounts = Object.fromEntries(
     Object.entries(purchasesByStatus).map(([key, value]) => [key, value?.countAll || 0])
   );

@@ -6,7 +6,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { adminNavGroups, canSeeNavItem } from "../navConfig";
 
-function isNavItemActive(item, pathname, stage) {
+function isNavItemActive(item, pathname, stage, purchaseStatus) {
   const pathMatches =
     pathname === item.path || pathname.startsWith(`${item.path}/`);
 
@@ -15,6 +15,11 @@ function isNavItemActive(item, pathname, stage) {
     const currentStage =
       pathname === "/p-admin/approval-messages" ? stage || "approve" : stage;
     return currentStage === item.matchStage;
+  }
+  if (item.matchStatus) {
+    const currentStatus =
+      pathname === "/p-admin/purchases" ? purchaseStatus || "pending" : purchaseStatus;
+    return currentStatus === item.matchStatus;
   }
   return true;
 }
@@ -39,6 +44,7 @@ function AdminNavListContent({ badgeCount = 0, ticketCount = 0, permissions = nu
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const stage = searchParams.get("stage");
+  const purchaseStatus = searchParams.get("status");
   // باز/بسته کردن دستی زیرمنو؛ با رفتن به صفحه دیگر به حالت پیش‌فرض برمی‌گردد
   const [toggled, setToggled] = useState({});
 
@@ -69,7 +75,7 @@ function AdminNavListContent({ badgeCount = 0, ticketCount = 0, permissions = nu
               const isSub = Boolean(item.parentPath);
               const isParent = hasSubItems(item, group.items);
               const isOpen = isParent && isSectionOpen(item.path, group.items);
-              const isActive = isNavItemActive(item, pathname, stage);
+              const isActive = isNavItemActive(item, pathname, stage, purchaseStatus);
               const badgeValue =
                 item.badgeKey === "orders" ? badgeCount : item.badgeKey === "tickets" ? ticketCount : 0;
               const showBadge = badgeValue > 0;

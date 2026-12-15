@@ -1,9 +1,13 @@
 import { TopRightToast } from "@/components/modules/Toast";
 import { baseUrl } from "@/data/variables";
 
-async function getPurchases(token, page, limit, statusAfterPaid, rejectionReasonId = null) {
+async function getPurchases(token, page, limit, statusAfterPaid, rejectionReasonId = null, options = {}) {
   try {
-    let url = `${baseUrl}/orders?page=${page}&limit=${limit}&status_after_paid=${statusAfterPaid}`;
+    const paymentMethod = options.paymentMethod;
+    let url =
+      paymentMethod === "credit"
+        ? `${baseUrl}/orders?page=${page}&limit=${limit}&payment_method=credit`
+        : `${baseUrl}/orders?page=${page}&limit=${limit}&status_after_paid=${statusAfterPaid}`;
     if (rejectionReasonId) {
       url += `&rejection_reason_id=${rejectionReasonId}`;
     }

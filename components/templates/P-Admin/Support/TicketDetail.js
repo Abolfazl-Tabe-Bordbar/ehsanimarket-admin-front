@@ -554,6 +554,14 @@ function TicketDetail({ ticketId }) {
             <Row label="مبلغ">{fa(order.total_price)} تومان</Row>
             <Row label="وضعیت">{ORDER_STATUS[order.status] || "—"}</Row>
             <Row label="تاریخ">{formatDateTime(order.createdAt)}</Row>
+            {order.payment_method === "credit" ? (
+              <Link
+                href="/p-admin/purchases?p=1&status=credit"
+                className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2 text-xs font-bold text-violet-800 transition hover:bg-violet-100"
+              >
+                خریدهای اعتباری
+              </Link>
+            ) : null}
           </SideBox>
         )}
 

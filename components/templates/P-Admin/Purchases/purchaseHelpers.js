@@ -60,6 +60,11 @@ export const purchaseTabStatusConfig = {
     className: "bg-red-50 text-red-700 border-red-200",
     emptyMessage: "دلیل رد ثبت نشده",
   },
+  credit: {
+    label: "خرید اعتباری",
+    className: "bg-violet-50 text-violet-800 border-violet-200",
+    emptyMessage: "پیگیری چک و مدارک در تیکت مرتبط",
+  },
 };
 
 export const purchaseTabToStatusAfterPaid = {
@@ -70,6 +75,16 @@ export const purchaseTabToStatusAfterPaid = {
   send: 4,
   "not-send": 2,
 };
+
+/** تب گفتگوی ادمین از status_after_paid سفارش */
+export function purchaseTabKeyFromStatusAfterPaid(statusAfterPaid) {
+  const stage = Number(statusAfterPaid);
+  if (stage === 1) return "preparing";
+  if (stage === 3) return "shipping";
+  if (stage === 4) return "shipped";
+  if (stage === 2) return "not-send";
+  return "pending";
+}
 
 export const purchaseMessageStageByTab = {
   pending: "approve",
