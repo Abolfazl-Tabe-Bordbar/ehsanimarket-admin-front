@@ -23,11 +23,13 @@ import {
   getPurchaseReviewDateLabel,
   getPurchaseUserMessage,
   getFestivalTagsForPurchase,
+  getPurchasePaymentMethodLabel,
   purchaseTabStatusConfig,
 } from "./purchaseHelpers";
 import CopyButton from "./CopyButton";
 import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
+import CreditPurchaseTag from "./CreditPurchaseTag";
 import Cod24PurchasePanel from "./Cod24PurchasePanel";
 import PurchaseInvoiceModal from "./PurchaseInvoiceModal";
 import ShippingLabelModal from "./ShippingLabelModal";
@@ -122,8 +124,7 @@ function PurchaseBox({
   const userMessage = getPurchaseUserMessage(purchaseInfo, status);
   const fullName = `${purchaseInfo.user.first_name} ${purchaseInfo.user.last_name}`;
   const paymentRef = purchaseInfo?.payment?.ref_id;
-  const paymentTypeLabel =
-    purchaseInfo?.payment_method === "cash" ? "نقد / کارت‌به‌کارت" : "درگاه آنلاین";
+  const paymentTypeLabel = getPurchasePaymentMethodLabel(purchaseInfo?.payment_method);
   const reviewDate = getPurchaseReviewDate(purchaseInfo, status);
 
   return (
@@ -180,6 +181,7 @@ function PurchaseBox({
                 {statusMeta.label}
               </span>
               <FestivalPurchaseTag festivalTags={getFestivalTagsForPurchase(purchaseInfo)} />
+              <CreditPurchaseTag purchaseInfo={purchaseInfo} />
             </div>
           </div>
 

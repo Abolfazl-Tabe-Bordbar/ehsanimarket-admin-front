@@ -1,3 +1,13 @@
+export function getPurchasePaymentMethodLabel(paymentMethod) {
+  if (paymentMethod === "cash") return "نقد / کارت‌به‌کارت";
+  if (paymentMethod === "credit") return "خرید اعتباری";
+  return "درگاه آنلاین";
+}
+
+export function isCreditPurchase(purchaseInfo) {
+  return purchaseInfo?.payment_method === "credit";
+}
+
 export function getFestivalTagsForPurchase(purchaseInfo) {
   if (Array.isArray(purchaseInfo?.festivalTags) && purchaseInfo.festivalTags.length) {
     return purchaseInfo.festivalTags.filter((tag) => tag?.id != null && tag?.name);

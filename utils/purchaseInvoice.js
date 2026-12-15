@@ -104,8 +104,12 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
     orderId: purchaseInfo?.id,
     trackingCode,
     issueDateTime: formatInvoiceDateTime(issuedAt),
-    paymentMethod:
-      purchaseInfo?.payment_method === "cash" ? "کارت به کارت" : "درگاه آنلاین",
+    paymentMethod: (() => {
+      const m = purchaseInfo?.payment_method;
+      if (m === "cash") return "کارت به کارت";
+      if (m === "credit") return "خرید اعتباری";
+      return "درگاه آنلاین";
+    })(),
     shippingMethodLabel: isPickup ? "تحویل از شعبه" : "پست پیشتاز",
     amountInWords: tomansToPersianWords(grandTotal),
     seller,

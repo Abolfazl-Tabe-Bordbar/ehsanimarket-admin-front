@@ -19,10 +19,13 @@ import {
   getPurchaseReviewDateLabel,
   getPurchaseUserMessage,
   getFestivalTagsForPurchase,
+  getPurchasePaymentMethodLabel,
+  isCreditPurchase,
   purchaseTabStatusConfig,
 } from "./purchaseHelpers";
 import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
+import CreditPurchaseTag from "./CreditPurchaseTag";
 import { formatOrderItemQuantityFa } from "@/funcs/priceBasisDisplay";
 
 function PurchaseDetails({
@@ -35,6 +38,7 @@ function PurchaseDetails({
   const userMessage = getPurchaseUserMessage(purchaseInfo, status);
   const paymentRef = purchaseInfo?.payment?.ref_id;
   const isCash = purchaseInfo?.payment_method === "cash";
+  const isCredit = isCreditPurchase(purchaseInfo);
   const cashReceiptUrl = purchaseInfo?.cash_receipt_path
     ? `${uploadUrl}/${purchaseInfo.cash_receipt_path}`
     : null;
@@ -72,6 +76,7 @@ function PurchaseDetails({
               </p>
               <div className="mt-2">
                 <FestivalPurchaseTag festivalTags={getFestivalTagsForPurchase(purchaseInfo)} />
+                <CreditPurchaseTag purchaseInfo={purchaseInfo} />
               </div>
             </div>
 
@@ -86,12 +91,21 @@ function PurchaseDetails({
 
               <div
                 className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
-                  isCash ? "border-amber-200 bg-amber-50/70" : "border-violet-100 bg-violet-50/60"
+                  isCash
+                    ? "border-amber-200 bg-amber-50/70"
+                    : isCredit
+                      ? "border-violet-200 bg-violet-50/80"
+                      : "border-violet-100 bg-violet-50/60"
                 }`}
               >
-                <PaymentsOutlinedIcon sx={{ fontSize: 16 }} className={isCash ? "text-amber-700" : "text-violet-600"} />
+                <PaymentsOutlinedIcon
+                  sx={{ fontSize: 16 }}
+                  className={isCash ? "text-amber-700" : isCredit ? "text-violet-700" : "text-violet-600"}
+                />
                 <span className="text-gray-600">نوع پرداخت:</span>
-                <span className="font-bold text-brand-navy">{isCash ? "نقد / کارت‌به‌کارت" : "درگاه آنلاین"}</span>
+                <span className="font-bold text-brand-navy">
+                  {getPurchasePaymentMethodLabel(purchaseInfo?.payment_method)}
+                </span>
               </div>
 
               {paymentRef ? (
