@@ -108,6 +108,7 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
       const m = purchaseInfo?.payment_method;
       if (m === "cash") return "کارت به کارت";
       if (m === "credit") return "خرید اعتباری";
+      if (m === "pickup") return "تحویل در محل";
       return "درگاه آنلاین";
     })(),
     shippingMethodLabel: isPickup ? "تحویل از شعبه" : "پست پیشتاز",

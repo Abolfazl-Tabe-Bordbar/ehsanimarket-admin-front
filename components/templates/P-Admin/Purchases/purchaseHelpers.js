@@ -1,6 +1,7 @@
 export function getPurchasePaymentMethodLabel(paymentMethod) {
   if (paymentMethod === "cash") return "نقد / کارت‌به‌کارت";
   if (paymentMethod === "credit") return "خرید اعتباری";
+  if (paymentMethod === "pickup") return "تحویل در محل (درگاه)";
   return "درگاه آنلاین";
 }
 
