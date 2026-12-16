@@ -14,6 +14,7 @@ import {
   getCod24ShopAddresses,
   resolveCod24OrderCity,
   getCod24PostPrice,
+  getCod24SnappboxPrice,
   queueOrderOnCod24,
   searchCod24Cities,
   setCod24Carrier,
@@ -97,7 +98,9 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shipPostal, setShipPostal] = useState("");
   const [shipMobile, setShipMobile] = useState("");
   const [weightKg, setWeightKg] = useState("");
-  const [postQuote, setPostQuote] = useState(null);
+  const [freightQuotes, setFreightQuotes] = useState({ post: null, snappbox: null });
+  const [destLatitude, setDestLatitude] = useState("");
+  const [destLongitude, setDestLongitude] = useState("");
   const [statusSummary, setStatusSummary] = useState(null);
   const [shopAddresses, setShopAddresses] = useState([]);
   const [shopAddressSerial, setShopAddressSerial] = useState("");
@@ -333,6 +336,9 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     }
   };
 
+  const formatQuoteBlock = (quote) =>
+    typeof quote === "string" ? quote : JSON.stringify(quote, null, 2);
+
   const estimatePostPrice = async () => {
     if (!cityCode) {
       cod24PanelSwal({ icon: "warning", title: "کد شهر Cod24 را مشخص کنید", confirmButtonText: "متوجه شدم" });
@@ -343,13 +349,48 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
     setLoading(true);
-    setPostQuote(null);
+    setFreightQuotes((prev) => ({ ...prev, post: null }));
     const res = await getCod24PostPrice(purchaseInfo.id, {
       cityCode: parseInt(cityCode, 10),
       totalWeightKg: weightKgNum,
     });
     setLoading(false);
-    if (res?.status) setPostQuote(res.body?.quote ?? res.body);
+    if (res?.status) {
+      setFreightQuotes((prev) => ({ ...prev, post: res.body?.quote ?? res.body }));
+    }
+  };
+
+  const estimateSnappboxPrice = async () => {
+    const dLat = toLatinDigits(destLatitude).trim();
+    const dLng = toLatinDigits(destLongitude).trim();
+    if (!dLat || !dLng) {
+      cod24PanelSwal({
+        icon: "warning",
+        title: "مختصات مقصد لازم است",
+        text: "عرض و طول جغرافیایی گیرنده را برای استعلام اسنپ‌باکس وارد کنید.",
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
+    if (!shopAddressSerial) {
+      cod24PanelSwal({
+        icon: "warning",
+        title: "آدرس مبدا را انتخاب کنید",
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
+    setLoading(true);
+    setFreightQuotes((prev) => ({ ...prev, snappbox: null }));
+    const res = await getCod24SnappboxPrice(purchaseInfo.id, {
+      shopInfoAddressSerial: parseInt(shopAddressSerial, 10),
+      destLatitude: dLat,
+      destLongitude: dLng,
+    });
+    setLoading(false);
+    if (res?.status) {
+      setFreightQuotes((prev) => ({ ...prev, snappbox: res.body?.quote ?? res.body }));
+    }
   };
 
   const refreshStatusHandler = async () => {
@@ -490,6 +531,33 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         </span>
                       </label>
                     </div>
+                    <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-gray-200/80">
+                      <label className="block text-[11px] text-gray-600">
+                        عرض جغرافیایی گیرنده (اسنپ‌باکس)
+                        <input
+                          type="text"
+                          dir="ltr"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          placeholder="28.9642"
+                          value={destLatitude}
+                          onChange={(e) => setDestLatitude(e.target.value)}
+                        />
+                      </label>
+                      <label className="block text-[11px] text-gray-600">
+                        طول جغرافیایی گیرنده (اسنپ‌باکس)
+                        <input
+                          type="text"
+                          dir="ltr"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          placeholder="50.8342"
+                          value={destLongitude}
+                          onChange={(e) => setDestLongitude(e.target.value)}
+                        />
+                      </label>
+                      <p className="sm:col-span-2 text-[10px] text-gray-500 leading-5">
+                        برای «کرایه اسنپ‌باکس» مختصات مبدا در تنظیمات Cod24 (آدرس مبدا) و مقصد اینجا لازم است.
+                      </p>
+                    </div>
                   </Cod24ModalSection>
 
                   <Cod24ModalSection title="شهر مقصد" hint={cityResolveNote || undefined}>
@@ -589,10 +657,21 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                     </label>
                   </Cod24ModalSection>
 
-                  {postQuote ? (
-                    <pre className="max-h-28 overflow-auto rounded-lg border border-violet-100 bg-violet-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
-                      {typeof postQuote === "string" ? postQuote : JSON.stringify(postQuote, null, 2)}
-                    </pre>
+                  {freightQuotes.post ? (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-bold text-violet-900">نتیجه کرایه پست</p>
+                      <pre className="max-h-28 overflow-auto rounded-lg border border-violet-100 bg-violet-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
+                        {formatQuoteBlock(freightQuotes.post)}
+                      </pre>
+                    </div>
+                  ) : null}
+                  {freightQuotes.snappbox ? (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-bold text-emerald-900">نتیجه کرایه اسنپ‌باکس</p>
+                      <pre className="max-h-28 overflow-auto rounded-lg border border-emerald-100 bg-emerald-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
+                        {formatQuoteBlock(freightQuotes.snappbox)}
+                      </pre>
+                    </div>
                   ) : null}
                 </>
               ) : (
@@ -662,10 +741,18 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                   <button
                     type="button"
                     disabled={loading}
-                    className="admin-btn-secondary !py-2 !px-4 text-sm flex-1 sm:flex-none"
+                    className="admin-btn-secondary !py-2 !px-3 text-sm flex-1 sm:flex-none min-w-[7.5rem]"
                     onClick={estimatePostPrice}
                   >
-                    استعلام کرایه
+                    کرایه پست
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    className="admin-btn-secondary !py-2 !px-3 text-sm flex-1 sm:flex-none min-w-[7.5rem] !border-emerald-200 !text-emerald-900 hover:!bg-emerald-50"
+                    onClick={estimateSnappboxPrice}
+                  >
+                    کرایه اسنپ‌باکس
                   </button>
                   <button
                     type="button"

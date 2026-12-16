@@ -55,7 +55,15 @@ function serviceLabelFromCarrierValues(values, carrierOptions) {
 }
 
 function emptyRow() {
-  return { serial: "", label: "", address: "", service: "", carrierTypes: [] };
+  return {
+    serial: "",
+    label: "",
+    address: "",
+    service: "",
+    carrierTypes: [],
+    latitude: "",
+    longitude: "",
+  };
 }
 
 function fieldClass(hasError) {
@@ -133,6 +141,28 @@ function Cod24OriginAddressCard({ index, row, carrierOptions, onUpdate, onToggle
               onChange={(e) => onUpdate(index, "address", e.target.value)}
             />
           </label>
+          <label className="block space-y-1">
+            <span className="text-[11px] font-bold text-gray-600">عرض جغرافیایی مبدا (اسنپ‌باکس)</span>
+            <input
+              type="text"
+              dir="ltr"
+              className={fieldClass(false)}
+              placeholder="28.9642"
+              value={row.latitude}
+              onChange={(e) => onUpdate(index, "latitude", e.target.value)}
+            />
+          </label>
+          <label className="block space-y-1">
+            <span className="text-[11px] font-bold text-gray-600">طول جغرافیایی مبدا (اسنپ‌باکس)</span>
+            <input
+              type="text"
+              dir="ltr"
+              className={fieldClass(false)}
+              placeholder="50.8342"
+              value={row.longitude}
+              onChange={(e) => onUpdate(index, "longitude", e.target.value)}
+            />
+          </label>
         </div>
 
         <div className="rounded-xl border border-violet-100 bg-violet-50/30 p-3">
@@ -202,6 +232,8 @@ export default function Cod24SettingsClient() {
               serial: String(r.serial),
               label: String(r.label || ""),
               address: String(r.address || ""),
+              latitude: String(r.latitude || ""),
+              longitude: String(r.longitude || ""),
               service:
                 String(r.service || "").trim() ||
                 serviceLabelFromCarrierValues(carrierTypes, carriers),
@@ -257,6 +289,8 @@ export default function Cod24SettingsClient() {
           serial: parseInt(String(r.serial).trim(), 10),
           label: String(r.label || "").trim(),
           address: String(r.address || "").trim(),
+          latitude: String(r.latitude || "").trim(),
+          longitude: String(r.longitude || "").trim(),
           carrierTypes: uniqueTypes,
           carrierType: uniqueTypes[0] ?? null,
           service: (serviceLabelFromCarrierValues(
