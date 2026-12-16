@@ -307,6 +307,10 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     setShipAddress(u?.address ? String(u.address) : "");
     setShipPostal(u?.post_code ? String(u.post_code).replace(/\D/g, "") : "");
     setShipMobile(u?.phone_number ? String(u.phone_number) : "");
+    const lat = u?.latitude != null && u?.latitude !== "" ? String(u.latitude) : "";
+    const lng = u?.longitude != null && u?.longitude !== "" ? String(u.longitude) : "";
+    setDestLatitude(lat);
+    setDestLongitude(lng);
     const kg = Number(purchaseInfo.total_weight_kg);
     setWeightKg(kg > 0 ? String(kg) : "");
   }, [purchaseInfo?.id, purchaseInfo?.total_weight_kg, purchaseInfo?.user]);

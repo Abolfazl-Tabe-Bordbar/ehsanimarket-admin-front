@@ -196,6 +196,14 @@ function UserDetailMain({ userId }) {
               <span className="font-bold text-gray-600 shrink-0">آدرس:</span>
               <span>{formatAddress(user)}</span>
             </div>
+            {user?.latitude && user?.longitude ? (
+              <div className="flex gap-2 md:col-span-2">
+                <span className="font-bold text-gray-600 shrink-0">مختصات نقشه:</span>
+                <span dir="ltr" className="font-mono text-xs">
+                  {user.latitude}, {user.longitude}
+                </span>
+              </div>
+            ) : null}
             <div className="flex gap-2">
               <span className="font-bold text-gray-600 shrink-0">کد پستی:</span>
               <span>{user.post_code || "—"}</span>
