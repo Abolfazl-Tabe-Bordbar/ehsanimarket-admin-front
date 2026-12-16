@@ -7,6 +7,7 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import SmsOutlinedIcon from "@mui/icons-material/SmsOutlined";
 import changePurchaseStatus from "@/funcs/changePurchaseStatus";
 import Loader from "@/components/modules/Loader";
+import { getApprovalMessageLabel } from "./purchaseHelpers";
 
 function ApprovePurchasePanel({
   purchaseInfo,
@@ -107,9 +108,14 @@ function ApprovePurchasePanel({
                       <span className="h-1.5 w-1.5 rounded-full bg-white" />
                     ) : null}
                   </span>
-                  <span className="text-sm font-medium text-gray-700 leading-6">
-                    {message.user_message}
-                  </span>
+                  <div className="min-w-0 text-right">
+                    <p className="text-sm font-bold text-brand-navy leading-6">
+                      {getApprovalMessageLabel(message)}
+                    </p>
+                    <p className="mt-1 text-xs text-gray-500 leading-5 line-clamp-2">
+                      {message.user_message}
+                    </p>
+                  </div>
                 </div>
               </button>
             );

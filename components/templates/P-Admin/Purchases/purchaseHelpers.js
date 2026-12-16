@@ -93,6 +93,12 @@ export const purchaseMessageStageByTab = {
   shipping: "shipping",
 };
 
+export function getApprovalMessageLabel(message) {
+  const title = String(message?.title || "").trim();
+  if (title) return title;
+  return String(message?.user_message || "").trim();
+}
+
 export const orderMessageStageConfig = {
   approve: {
     title: "پیام‌های تایید",

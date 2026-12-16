@@ -8,6 +8,7 @@ import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined
 import Loader from "@/components/modules/Loader";
 import deleteApprovalMessage from "@/funcs/deleteApprovalMessage";
 import MessageFormPanel from "./MessageFormPanel";
+import { getApprovalMessageLabel } from "../Purchases/purchaseHelpers";
 
 function MessageBox(props) {
   const [isEditing, setIsEditing] = useState(false);
@@ -29,6 +30,7 @@ function MessageBox(props) {
         stage={props.stage || "approve"}
         messageId={props.id}
         defaultUserMessage={props.user_message}
+        defaultMessageTitle={props.title || getApprovalMessageLabel(props)}
         title="ویرایش پیام"
         submitLabel="ذخیره تغییرات"
         onClose={() => setIsEditing(false)}
@@ -48,7 +50,7 @@ function MessageBox(props) {
                 <CheckCircleOutlineIcon fontSize="small" />
               </div>
               <h2 className="text-sm md:text-base font-bold text-brand-navy leading-7">
-                {props.user_message}
+                {String(props.title || "").trim() || getApprovalMessageLabel(props)}
               </h2>
             </div>
             <div className="admin-card-actions shrink-0">

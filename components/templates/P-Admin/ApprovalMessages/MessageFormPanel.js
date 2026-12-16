@@ -12,6 +12,7 @@ function MessageFormPanel({
   stage = "approve",
   messageId,
   defaultUserMessage = "",
+  defaultMessageTitle = "",
   title,
   submitLabel,
   onClose,
@@ -25,11 +26,12 @@ function MessageFormPanel({
     handleSubmit,
     reset,
   } = useForm({
-    defaultValues: { user_message: defaultUserMessage },
+    defaultValues: { title: defaultMessageTitle, user_message: defaultUserMessage },
   });
 
   const onSubmit = (data) => {
     const payload = {
+      title: data.title?.trim(),
       user_message: data.user_message?.trim(),
       stage,
     };
@@ -66,6 +68,27 @@ function MessageFormPanel({
           </button>
         </div>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-2">
+            <label
+              htmlFor={`approval-title-${mode}-${messageId || "new"}`}
+              className="block text-sm font-bold"
+            >
+              عنوان
+            </label>
+            <input
+              id={`approval-title-${mode}-${messageId || "new"}`}
+              type="text"
+              className="admin-input"
+              placeholder="مثلاً: تأیید و شروع آماده‌سازی"
+              {...register("title", { required: true, minLength: 2, maxLength: 120 })}
+            />
+            {errors.title?.type === "minLength" && (
+              <p className="text-red-500 text-xs mr-2">عنوان باید حداقل ۲ کاراکتر باشد</p>
+            )}
+            {errors.title?.type === "required" && (
+              <p className="text-red-500 text-xs mr-2">عنوان اجباری است</p>
+            )}
+          </div>
           <div className="space-y-2">
             <label
               htmlFor={`approval-user-${mode}-${messageId || "new"}`}
