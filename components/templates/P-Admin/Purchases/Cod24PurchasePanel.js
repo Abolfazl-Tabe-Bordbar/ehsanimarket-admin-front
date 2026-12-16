@@ -34,6 +34,96 @@ function cod24PanelSwal(options = {}) {
   });
 }
 
+function unwrapCod24Quote(quote) {
+  if (quote == null) return null;
+  if (typeof quote !== "object") return null;
+  if (quote.data && typeof quote.data === "object") return quote.data;
+  if (quote.result && typeof quote.result === "object") return quote.result;
+  return quote;
+}
+
+function parseQuoteTomans(quote, keys) {
+  const obj = unwrapCod24Quote(quote);
+  if (!obj || typeof obj !== "object") return null;
+  for (const key of keys) {
+    const raw = obj[key];
+    if (raw == null || raw === "") continue;
+    const n = Number(String(raw).replace(/,/g, ""));
+    if (Number.isFinite(n)) return Math.round(n);
+  }
+  return null;
+}
+
+function formatFreightTomans(amount) {
+  if (amount == null) return null;
+  return `${amount.toLocaleString("fa-IR")} تومان`;
+}
+
+function escapeHtmlText(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+const FREIGHT_MAIN_PRICE_KEYS = [
+  "totalPostPrice",
+  "totalPrice",
+  "finalPrice",
+  "totalFare",
+  "fare",
+  "price",
+  "amount",
+  "totalAmount",
+];
+
+const FREIGHT_PACKAGING_KEYS = ["packageingPrice", "packagingPrice", "packagePrice", "packaging"];
+
+function showFreightQuoteModal(kind, quote) {
+  const isPost = kind === "post";
+  const title = isPost ? "کرایه پست" : "کرایه اسنپ‌باکس";
+  const accent = isPost ? "text-violet-800" : "text-emerald-800";
+
+  const main = parseQuoteTomans(quote, FREIGHT_MAIN_PRICE_KEYS);
+  const packaging = parseQuoteTomans(quote, FREIGHT_PACKAGING_KEYS);
+  const payload = unwrapCod24Quote(quote);
+  const apiMessage =
+    payload && typeof payload.message === "string" && payload.message.trim()
+      ? payload.message.trim()
+      : null;
+
+  if (main == null) {
+    cod24PanelSwal({
+      icon: "info",
+      title,
+      text: apiMessage || "قیمتی از Cod24 برنگشت. تنظیمات یا ورودی‌ها را بررسی کنید.",
+      confirmButtonText: "بستن",
+    });
+    return;
+  }
+
+  const packagingLine =
+    packaging != null && packaging > 0
+      ? `<p class="mt-3 text-sm text-gray-600">هزینه بسته‌بندی: <span class="font-bold">${formatFreightTomans(packaging)}</span></p>`
+      : "";
+
+  cod24PanelSwal({
+    icon: "success",
+    title,
+    html: `
+      <div class="py-1 text-center">
+        <p class="text-sm text-gray-600 mb-3">برآورد Cod24 برای این مرسوله</p>
+        <p class="text-3xl font-extrabold ${accent} leading-tight">${formatFreightTomans(main)}</p>
+        ${packagingLine}
+        ${apiMessage ? `<p class="mt-4 text-xs text-gray-500">${escapeHtmlText(apiMessage)}</p>` : ""}
+      </div>
+    `,
+    confirmButtonText: "متوجه شدم",
+    confirmButtonColor: isPost ? "#5b21b6" : "#047857",
+  });
+}
+
 function toLatinDigits(value) {
   return String(value ?? "")
     .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
@@ -98,7 +188,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shipPostal, setShipPostal] = useState("");
   const [shipMobile, setShipMobile] = useState("");
   const [weightKg, setWeightKg] = useState("");
-  const [freightQuotes, setFreightQuotes] = useState({ post: null, snappbox: null });
   const [destLatitude, setDestLatitude] = useState("");
   const [destLongitude, setDestLongitude] = useState("");
   const [statusSummary, setStatusSummary] = useState(null);
@@ -336,9 +425,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     }
   };
 
-  const formatQuoteBlock = (quote) =>
-    typeof quote === "string" ? quote : JSON.stringify(quote, null, 2);
-
   const estimatePostPrice = async () => {
     if (!cityCode) {
       cod24PanelSwal({ icon: "warning", title: "کد شهر Cod24 را مشخص کنید", confirmButtonText: "متوجه شدم" });
@@ -349,14 +435,15 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
     setLoading(true);
-    setFreightQuotes((prev) => ({ ...prev, post: null }));
     const res = await getCod24PostPrice(purchaseInfo.id, {
       cityCode: parseInt(cityCode, 10),
       totalWeightKg: weightKgNum,
     });
     setLoading(false);
     if (res?.status) {
-      setFreightQuotes((prev) => ({ ...prev, post: res.body?.quote ?? res.body }));
+      showFreightQuoteModal("post", res.body?.quote ?? res.body);
+    } else if (res?.message) {
+      cod24PanelSwal({ icon: "error", title: "استعلام کرایه پست", text: res.message, confirmButtonText: "بستن" });
     }
   };
 
@@ -381,7 +468,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
     setLoading(true);
-    setFreightQuotes((prev) => ({ ...prev, snappbox: null }));
     const res = await getCod24SnappboxPrice(purchaseInfo.id, {
       shopInfoAddressSerial: parseInt(shopAddressSerial, 10),
       destLatitude: dLat,
@@ -389,7 +475,14 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     });
     setLoading(false);
     if (res?.status) {
-      setFreightQuotes((prev) => ({ ...prev, snappbox: res.body?.quote ?? res.body }));
+      showFreightQuoteModal("snappbox", res.body?.quote ?? res.body);
+    } else if (res?.message) {
+      cod24PanelSwal({
+        icon: "error",
+        title: "استعلام کرایه اسنپ‌باکس",
+        text: res.message,
+        confirmButtonText: "بستن",
+      });
     }
   };
 
@@ -657,22 +750,6 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                     </label>
                   </Cod24ModalSection>
 
-                  {freightQuotes.post ? (
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-bold text-violet-900">نتیجه کرایه پست</p>
-                      <pre className="max-h-28 overflow-auto rounded-lg border border-violet-100 bg-violet-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
-                        {formatQuoteBlock(freightQuotes.post)}
-                      </pre>
-                    </div>
-                  ) : null}
-                  {freightQuotes.snappbox ? (
-                    <div className="space-y-1">
-                      <p className="text-[11px] font-bold text-emerald-900">نتیجه کرایه اسنپ‌باکس</p>
-                      <pre className="max-h-28 overflow-auto rounded-lg border border-emerald-100 bg-emerald-50/50 p-2 text-[10px] text-gray-700 whitespace-pre-wrap dir-ltr text-left">
-                        {formatQuoteBlock(freightQuotes.snappbox)}
-                      </pre>
-                    </div>
-                  ) : null}
                 </>
               ) : (
                 <>

@@ -56,14 +56,14 @@ export const getCod24PostPrice = (orderId, body = {}) =>
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  }, { toast: true });
+  });
 
 export const getCod24SnappboxPrice = (orderId, body = {}) =>
   request(`/orders/${orderId}/cod24/snappbox-price`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
-  }, { toast: true });
+  });
 
 export const queueOrderOnCod24 = (orderId, body = {}) =>
   request(`/orders/${orderId}/cod24/queue`, {
