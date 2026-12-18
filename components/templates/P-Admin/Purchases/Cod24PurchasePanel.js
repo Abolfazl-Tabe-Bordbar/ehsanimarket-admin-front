@@ -147,6 +147,24 @@ function shopAddressLabel(a) {
   return `${main} (${a.serial})`;
 }
 
+function shopSnappOriginCoords(addresses, serial) {
+  const hit = addresses.find((a) => String(a.serial) === String(serial));
+  if (!hit) return { lat: "", lng: "" };
+  const lat =
+    hit.snappOriginLatitude != null && String(hit.snappOriginLatitude).trim() !== ""
+      ? String(hit.snappOriginLatitude)
+      : hit.latitude != null && String(hit.latitude).trim() !== ""
+        ? String(hit.latitude)
+        : "";
+  const lng =
+    hit.snappOriginLongitude != null && String(hit.snappOriginLongitude).trim() !== ""
+      ? String(hit.snappOriginLongitude)
+      : hit.longitude != null && String(hit.longitude).trim() !== ""
+        ? String(hit.longitude)
+        : "";
+  return { lat, lng };
+}
+
 function carrierTypesFromOrigin(addresses, serial) {
   const hit = addresses.find((a) => String(a.serial) === String(serial));
   if (!hit) return [];
@@ -190,6 +208,8 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [weightKg, setWeightKg] = useState("");
   const [destLatitude, setDestLatitude] = useState("");
   const [destLongitude, setDestLongitude] = useState("");
+  const [originLatitude, setOriginLatitude] = useState("");
+  const [originLongitude, setOriginLongitude] = useState("");
   const [statusSummary, setStatusSummary] = useState(null);
   const [shopAddresses, setShopAddresses] = useState([]);
   const [shopAddressSerial, setShopAddressSerial] = useState("");
@@ -292,6 +312,17 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return types.includes(current) ? prev : String(types[0]);
     });
   }, [shopAddressSerial, shopAddresses, purchaseInfo?.cod24_carrier_type]);
+
+  useEffect(() => {
+    if (!shopAddressSerial || !shopAddresses.length) {
+      setOriginLatitude("");
+      setOriginLongitude("");
+      return;
+    }
+    const { lat, lng } = shopSnappOriginCoords(shopAddresses, shopAddressSerial);
+    setOriginLatitude(lat);
+    setOriginLongitude(lng);
+  }, [shopAddressSerial, shopAddresses]);
 
   const onShopOriginChange = (value) => {
     setShopAddressSerial(value);
@@ -452,8 +483,19 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   };
 
   const estimateSnappboxPrice = async () => {
+    const oLat = toLatinDigits(originLatitude).trim();
+    const oLng = toLatinDigits(originLongitude).trim();
     const dLat = toLatinDigits(destLatitude).trim();
     const dLng = toLatinDigits(destLongitude).trim();
+    if (!oLat || !oLng) {
+      cod24PanelSwal({
+        icon: "warning",
+        title: "مختصات مبدا لازم است",
+        text: "عرض و طول جغرافیایی فروشگاه (مبدا) را برای استعلام اسنپ‌باکس وارد کنید.",
+        confirmButtonText: "متوجه شدم",
+      });
+      return;
+    }
     if (!dLat || !dLng) {
       cod24PanelSwal({
         icon: "warning",
@@ -474,6 +516,8 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     setLoading(true);
     const res = await getCod24SnappboxPrice(purchaseInfo.id, {
       shopInfoAddressSerial: parseInt(shopAddressSerial, 10),
+      originLatitude: oLat,
+      originLongitude: oLng,
       destLatitude: dLat,
       destLongitude: dLng,
     });
@@ -652,7 +696,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         />
                       </label>
                       <p className="sm:col-span-2 text-[10px] text-gray-500 leading-5">
-                        برای «کرایه اسنپ‌باکس» مختصات مبدا در تنظیمات Cod24 (آدرس مبدا) و مقصد اینجا لازم است.
+                        مختصات گیرنده از پروفایل مشتری پر می‌شود؛ در صورت نیاز اینجا اصلاح کنید.
                       </p>
                     </div>
                   </Cod24ModalSection>
@@ -733,6 +777,34 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         آدرس مبدا ثبت کنید.
                       </p>
                     ) : null}
+                    <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-gray-200/80">
+                      <label className="block text-[11px] text-gray-600">
+                        عرض جغرافیایی مبدا / فروشگاه (اسنپ‌باکس)
+                        <input
+                          type="text"
+                          dir="ltr"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          placeholder="28.9127414"
+                          value={originLatitude}
+                          onChange={(e) => setOriginLatitude(e.target.value)}
+                        />
+                      </label>
+                      <label className="block text-[11px] text-gray-600">
+                        طول جغرافیایی مبدا / فروشگاه (اسنپ‌باکس)
+                        <input
+                          type="text"
+                          dir="ltr"
+                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          placeholder="50.8203694"
+                          value={originLongitude}
+                          onChange={(e) => setOriginLongitude(e.target.value)}
+                        />
+                      </label>
+                      <p className="sm:col-span-2 text-[10px] text-gray-500 leading-5">
+                        با تغییر آدرس مبدا از تنظیمات Cod24 یا env پیش‌فرض پر می‌شود؛ فقط برای همین استعلام قابل
+                        ویرایش است و در پایگاه ذخیره نمی‌شود.
+                      </p>
+                    </div>
                     <label className="block text-[11px] text-gray-600">
                       شرکت حمل‌ونقل
                       <select
