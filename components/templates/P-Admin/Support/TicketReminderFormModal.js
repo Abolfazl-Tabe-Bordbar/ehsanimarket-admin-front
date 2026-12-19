@@ -5,7 +5,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import { createTicketReminder } from "@/funcs/support";
+import { createTicketReminder, updateTicketReminder } from "@/funcs/support";
 
 function defaultRemindMoment() {
   const d = new Date();
@@ -24,7 +24,29 @@ function toGregorianDateString(date) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-export default function TicketReminderFormModal({ open, onClose, ticketId, ticketLabel, onCreated }) {
+function fromReminderRow(row) {
+  if (!row?.remind_at) return defaultRemindMoment();
+  const d = new Date(row.remind_at);
+  if (Number.isNaN(d.getTime())) return defaultRemindMoment();
+  const pad = (n) => String(n).padStart(2, "0");
+  return {
+    date: d,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
+export default function TicketReminderFormModal({
+  open,
+  onClose,
+  ticketId,
+  ticketLabel,
+  editingReminder = null,
+  onCreated,
+  onUpdated,
+}) {
+  const isEdit = Boolean(editingReminder?.id);
+  const effectiveTicketId = isEdit ? editingReminder.ticket_id : ticketId;
+
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [remindDate, setRemindDate] = useState(null);
@@ -33,34 +55,52 @@ export default function TicketReminderFormModal({ open, onClose, ticketId, ticke
 
   useEffect(() => {
     if (!open) return;
+    if (isEdit) {
+      const { date, time } = fromReminderRow(editingReminder);
+      setTitle(editingReminder.title || "");
+      setDescription(editingReminder.description || "");
+      setRemindDate(date);
+      setRemindTime(time);
+      return;
+    }
     const { date, time } = defaultRemindMoment();
     setTitle(ticketLabel ? `پیگیری تیکت ${ticketLabel}` : "");
     setDescription("");
     setRemindDate(date);
     setRemindTime(time);
-  }, [open, ticketId, ticketLabel]);
+  }, [open, ticketId, ticketLabel, isEdit, editingReminder]);
 
   if (!open) return null;
 
   const submit = async (e) => {
     e.preventDefault();
-    if (!ticketId) return;
+    if (!effectiveTicketId) return;
     if (!remindDate) return;
     setSaving(true);
-    const res = await createTicketReminder({
-      ticket_id: ticketId,
+    const payload = {
+      ticket_id: effectiveTicketId,
       title: title.trim(),
       description: description.trim(),
       remind_date: toGregorianDateString(remindDate),
       remind_time: remindTime,
-    });
+    };
+    const res = isEdit
+      ? await updateTicketReminder(editingReminder.id, payload)
+      : await createTicketReminder(payload);
     setSaving(false);
     if (res?.status) {
       window.dispatchEvent(new Event("ticket-reminders-changed"));
-      onCreated?.(res.body);
+      if (isEdit) onUpdated?.(res.body);
+      else onCreated?.(res.body);
       onClose?.();
     }
   };
+
+  const displayLabel =
+    ticketLabel ||
+    (editingReminder?.ticket
+      ? `تیکت #${editingReminder.ticket_id} — ${editingReminder.ticket.subject}`
+      : null);
 
   return (
     <div className="fixed inset-0 z-[110] flex items-center justify-center p-4" role="dialog" aria-modal="true">
@@ -68,8 +108,10 @@ export default function TicketReminderFormModal({ open, onClose, ticketId, ticke
       <div className="relative w-full max-w-md rounded-2xl border border-gray-200 bg-white shadow-xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h3 className="text-sm font-bold text-gray-900">یادآوری پیگیری تیکت</h3>
-            {ticketLabel ? <p className="text-[11px] text-gray-500 mt-0.5">{ticketLabel}</p> : null}
+            <h3 className="text-sm font-bold text-gray-900">
+              {isEdit ? "ویرایش یادآوری" : "یادآوری پیگیری تیکت"}
+            </h3>
+            {displayLabel ? <p className="text-[11px] text-gray-500 mt-0.5">{displayLabel}</p> : null}
           </div>
           <button
             type="button"
@@ -136,7 +178,7 @@ export default function TicketReminderFormModal({ open, onClose, ticketId, ticke
               انصراف
             </button>
             <button type="submit" className="admin-btn-primary" disabled={saving}>
-              {saving ? "در حال ذخیره..." : "ثبت یادآوری"}
+              {saving ? "در حال ذخیره..." : isEdit ? "ذخیره تغییرات" : "ثبت یادآوری"}
             </button>
           </div>
         </form>

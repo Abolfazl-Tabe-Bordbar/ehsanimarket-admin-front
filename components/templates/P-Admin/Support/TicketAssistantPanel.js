@@ -4,7 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import NotificationsActiveOutlinedIcon from "@mui/icons-material/NotificationsActiveOutlined";
 import AddAlarmOutlinedIcon from "@mui/icons-material/AddAlarmOutlined";
-import { getTicketReminders, markTicketReminderRead } from "@/funcs/support";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
+import Swal from "sweetalert2";
+import { deleteTicketReminder, getTicketReminders, markTicketReminderRead } from "@/funcs/support";
 import { faId, formatDateTime } from "./supportHelpers";
 import TicketReminderFormModal from "./TicketReminderFormModal";
 
@@ -17,6 +20,7 @@ export default function TicketAssistantPanel({
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingReminder, setEditingReminder] = useState(null);
 
   const load = useCallback(() => {
     setLoading(true);
@@ -42,6 +46,39 @@ export default function TicketAssistantPanel({
     }
   };
 
+  const remove = async (row) => {
+    const confirm = await Swal.fire({
+      title: "حذف یادآوری؟",
+      text: row.title,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "حذف",
+      cancelButtonText: "انصراف",
+      confirmButtonColor: "#dc2626",
+    });
+    if (!confirm.isConfirmed) return;
+    const res = await deleteTicketReminder(row.id);
+    if (res?.status) {
+      window.dispatchEvent(new Event("ticket-reminders-changed"));
+      load();
+    }
+  };
+
+  const openCreate = () => {
+    setEditingReminder(null);
+    setModalOpen(true);
+  };
+
+  const openEdit = (row) => {
+    setEditingReminder(row);
+    setModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setModalOpen(false);
+    setEditingReminder(null);
+  };
+
   const now = Date.now();
   const dueCount = items.filter((r) => !r.read_at && new Date(r.remind_at).getTime() <= now).length;
 
@@ -62,7 +99,7 @@ export default function TicketAssistantPanel({
         <button
           type="button"
           className="inline-flex items-center gap-1 rounded-lg bg-violet-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-800 transition-colors"
-          onClick={() => setModalOpen(true)}
+          onClick={openCreate}
           disabled={!ticketId}
           title={ticketId ? "یادآوری جدید" : "از صفحهٔ تیکت یا با انتخاب تیکت استفاده کنید"}
         >
@@ -112,17 +149,37 @@ export default function TicketAssistantPanel({
                       </Link>
                     ) : null}
                   </div>
-                  {!row.read_at ? (
-                    <button
-                      type="button"
-                      className="shrink-0 rounded-md border border-gray-200 bg-white px-2 py-1 text-[10px] font-medium text-gray-700 hover:bg-gray-50"
-                      onClick={() => markRead(row.id)}
-                    >
-                      خوانده شد
-                    </button>
-                  ) : (
-                    <span className="text-[10px] text-gray-400">خوانده شده</span>
-                  )}
+                  <div className="flex shrink-0 flex-col items-end gap-1">
+                    {!row.read_at ? (
+                      <button
+                        type="button"
+                        className="rounded-md border border-violet-200 bg-violet-50 px-2 py-1 text-[10px] font-medium text-violet-900 hover:bg-violet-100"
+                        onClick={() => markRead(row.id)}
+                      >
+                        خوانده شد
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-gray-400">خوانده شده</span>
+                    )}
+                    <div className="flex gap-1">
+                      <button
+                        type="button"
+                        title="ویرایش"
+                        className="rounded-md border border-gray-200 bg-white p-1 text-gray-600 hover:bg-gray-50"
+                        onClick={() => openEdit(row)}
+                      >
+                        <EditOutlinedIcon sx={{ fontSize: 16 }} />
+                      </button>
+                      <button
+                        type="button"
+                        title="حذف"
+                        className="rounded-md border border-red-200 bg-red-50 p-1 text-red-700 hover:bg-red-100"
+                        onClick={() => remove(row)}
+                      >
+                        <DeleteOutlineOutlinedIcon sx={{ fontSize: 16 }} />
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </li>
             );
@@ -131,11 +188,13 @@ export default function TicketAssistantPanel({
       )}
 
       <TicketReminderFormModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        open={modalOpen || Boolean(editingReminder)}
+        onClose={closeModal}
         ticketId={ticketId}
         ticketLabel={ticketLabel}
+        editingReminder={editingReminder}
         onCreated={() => load()}
+        onUpdated={() => load()}
       />
     </div>
   );

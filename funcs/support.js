@@ -37,6 +37,10 @@ export const getTicketRemindersDue = () => request("/tickets/reminders/due");
 export const getTicketReminders = (params) => request(`/tickets/reminders${query(params)}`);
 export const createTicketReminder = (body) =>
   request("/tickets/reminders", json("POST", body), { toast: true });
+export const updateTicketReminder = (id, body) =>
+  request(`/tickets/reminders/${id}`, json("PUT", body), { toast: true });
+export const deleteTicketReminder = (id) =>
+  request(`/tickets/reminders/${id}`, { method: "DELETE" }, { toast: true });
 export const markTicketReminderRead = (id) =>
   request(`/tickets/reminders/${id}/read`, { method: "POST" }, { toast: false });
 export const getAdminTicket = (id) => request(`/tickets/${id}`);
