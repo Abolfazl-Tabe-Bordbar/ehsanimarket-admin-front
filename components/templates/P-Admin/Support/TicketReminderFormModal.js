@@ -2,29 +2,38 @@
 
 import { useEffect, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
+import DatePicker from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { createTicketReminder } from "@/funcs/support";
 
-function defaultRemindFields() {
+function defaultRemindMoment() {
   const d = new Date();
   d.setDate(d.getDate() + 1);
   d.setHours(10, 0, 0, 0);
   const pad = (n) => String(n).padStart(2, "0");
   return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    date: d,
     time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
   };
+}
+
+function toGregorianDateString(date) {
+  if (!date) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 export default function TicketReminderFormModal({ open, onClose, ticketId, ticketLabel, onCreated }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [remindDate, setRemindDate] = useState("");
+  const [remindDate, setRemindDate] = useState(null);
   const [remindTime, setRemindTime] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
-    const { date, time } = defaultRemindFields();
+    const { date, time } = defaultRemindMoment();
     setTitle(ticketLabel ? `پیگیری تیکت ${ticketLabel}` : "");
     setDescription("");
     setRemindDate(date);
@@ -36,12 +45,13 @@ export default function TicketReminderFormModal({ open, onClose, ticketId, ticke
   const submit = async (e) => {
     e.preventDefault();
     if (!ticketId) return;
+    if (!remindDate) return;
     setSaving(true);
     const res = await createTicketReminder({
       ticket_id: ticketId,
       title: title.trim(),
       description: description.trim(),
-      remind_date: remindDate,
+      remind_date: toGregorianDateString(remindDate),
       remind_time: remindTime,
     });
     setSaving(false);
@@ -91,17 +101,24 @@ export default function TicketReminderFormModal({ open, onClose, ticketId, ticke
             />
           </label>
           <div className="grid grid-cols-2 gap-2">
-            <label className="block text-[11px] font-medium text-gray-700">
+            <div className="block text-[11px] font-medium text-gray-700">
               تاریخ
-              <input
-                type="date"
-                dir="ltr"
-                className="admin-input mt-1"
+              <DatePicker
+                calendar={persian}
+                locale={persian_fa}
                 value={remindDate}
-                onChange={(e) => setRemindDate(e.target.value)}
-                required
+                onChange={(picked) => setRemindDate(picked?.toDate?.() || null)}
+                placeholder="انتخاب تاریخ شمسی"
+                inputClass="admin-input mt-1 w-full"
+                containerStyle={{ width: "100%" }}
+                calendarPosition="bottom-center"
+                minDate={(() => {
+                  const t = new Date();
+                  t.setHours(0, 0, 0, 0);
+                  return t;
+                })()}
               />
-            </label>
+            </div>
             <label className="block text-[11px] font-medium text-gray-700">
               ساعت
               <input
