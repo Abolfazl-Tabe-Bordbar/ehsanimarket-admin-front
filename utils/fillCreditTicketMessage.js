@@ -52,5 +52,20 @@ export function fillCreditTicketMessage(template, ctx = {}) {
     .replace(/ticketId/g, c.ticketId || "");
 }
 
-export const CREDIT_MESSAGE_VARIABLES_HELP =
-  "متغیرها: {{نام}} {{نام_خانوادگی}} {{نام_کامل}} {{شماره_خرید}} {{تاریخ_خرید}} {{اقلام_خرید}} {{مبلغ_خرید}} {{شماره_موبایل}} {{شماره_تیکت}} یا انگلیسی: fullname، orderId، orderDate، orderItems، orderTotal";
+export const CREDIT_MESSAGE_VARIABLE_TOKENS = [
+  { label: "نام", token: "{{نام}}" },
+  { label: "نام خانوادگی", token: "{{نام_خانوادگی}}" },
+  { label: "نام کامل", token: "{{نام_کامل}}" },
+  { label: "شماره خرید", token: "{{شماره_خرید}}" },
+  { label: "تاریخ خرید", token: "{{تاریخ_خرید}}" },
+  { label: "اقلام خرید", token: "{{اقلام_خرید}}" },
+  { label: "مبلغ خرید", token: "{{مبلغ_خرید}}" },
+  { label: "موبایل", token: "{{شماره_موبایل}}" },
+  { label: "شماره تیکت", token: "{{شماره_تیکت}}" },
+  { label: "موضوع تیکت", token: "{{موضوع_تیکت}}" },
+  { label: "fullname", token: "fullname" },
+  { label: "orderId", token: "orderId" },
+  { label: "orderDate", token: "orderDate" },
+  { label: "orderItems", token: "orderItems" },
+  { label: "orderTotal", token: "orderTotal" },
+];

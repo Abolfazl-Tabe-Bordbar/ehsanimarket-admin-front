@@ -7,7 +7,7 @@ import {
   saveCreditMessageTemplate,
 } from "@/funcs/support";
 import { fa } from "./supportHelpers";
-import { CREDIT_MESSAGE_VARIABLES_HELP } from "@/utils/fillCreditTicketMessage";
+import { CREDIT_MESSAGE_VARIABLE_TOKENS } from "@/utils/fillCreditTicketMessage";
 
 const FIELDS = [
   {
@@ -22,6 +22,8 @@ const FIELDS = [
     label: "متن پیام برای مشتری",
     type: "textarea",
     max: 3000,
+    autoGrow: true,
+    insertTokens: CREDIT_MESSAGE_VARIABLE_TOKENS,
     placeholder: `مثال:\n{{نام_کامل}} عزیز،\nخرید اعتباری شماره {{شماره_خرید}} در تاریخ {{تاریخ_خرید}}:\n{{اقلام_خرید}}\nلطفاً چک را تا ... ارسال کنید.`,
   },
   { key: "sort_order", label: "ترتیب نمایش", type: "number", placeholder: "خودکار" },
@@ -30,9 +32,6 @@ const FIELDS = [
 function CreditPurchaseMessages() {
   return (
     <div className="space-y-3">
-      <p className="text-xs text-violet-900 bg-violet-50 border border-violet-100 rounded-xl px-3 py-2 leading-6">
-        {CREDIT_MESSAGE_VARIABLES_HELP}
-      </p>
       <SimpleListManager
         title="پیام‌های خرید اعتباری"
         itemLabel="پیام"

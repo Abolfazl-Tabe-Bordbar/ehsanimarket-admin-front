@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import AddOutlinedIcon from "@mui/icons-material/AddOutlined";
 import CloseIcon from "@mui/icons-material/Close";
@@ -13,11 +13,40 @@ import { fa } from "./supportHelpers";
  * مدیریت لیست ساده (موضوعات تیکت، پاسخ‌های آماده)
  * fields: [{ key, label, type: "text"|"textarea"|"checkbox"|"number", default, placeholder, max }]
  */
+function AutoGrowTextarea({ value, onChange, maxLength, placeholder, className, textareaRef }) {
+  const innerRef = useRef(null);
+
+  const handleRef = (node) => {
+    innerRef.current = node;
+    if (typeof textareaRef === "function") textareaRef(node);
+  };
+
+  useEffect(() => {
+    const el = innerRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(112, el.scrollHeight)}px`;
+  }, [value]);
+
+  return (
+    <textarea
+      ref={handleRef}
+      maxLength={maxLength}
+      className={className}
+      value={value}
+      placeholder={placeholder}
+      onChange={onChange}
+      rows={1}
+    />
+  );
+}
+
 function SimpleListManager({ title, itemLabel, fields, load, save, remove, renderCells, columns, canEdit = true }) {
   const [items, setItems] = useState(null);
   const [form, setForm] = useState(null);
   const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
+  const fieldRefs = useRef({});
 
   const refresh = () => load().then((res) => setItems(res?.status ? res.body : []));
   useEffect(() => {
@@ -62,6 +91,24 @@ function SimpleListManager({ title, itemLabel, fields, load, save, remove, rende
     if (res?.status) refresh();
   };
 
+  const insertToken = (fieldKey, token) => {
+    const el = fieldRefs.current[fieldKey];
+    const current = String(form?.[fieldKey] ?? "");
+    const start = el?.selectionStart ?? current.length;
+    const end = el?.selectionEnd ?? current.length;
+    const spacerBefore = current.slice(0, start) && !/\s$/.test(current.slice(0, start)) ? " " : "";
+    const spacerAfter = current.slice(end) && !/^\s/.test(current.slice(end)) ? " " : "";
+    const insert = `${spacerBefore}${token}${spacerAfter}`;
+    const next = current.slice(0, start) + insert + current.slice(end);
+    setForm((prev) => ({ ...prev, [fieldKey]: next }));
+    if (!el) return;
+    requestAnimationFrame(() => {
+      el.focus();
+      const pos = start + insert.length;
+      el.setSelectionRange(pos, pos);
+    });
+  };
+
   return (
     <section className="admin-section">
       {busy && <Loader />}
@@ -95,15 +142,42 @@ function SimpleListManager({ title, itemLabel, fields, load, save, remove, rende
               ) : (
                 <div key={field.key}>
                   <label className="mb-1.5 block text-sm text-gray-600">{field.label}</label>
+                  {field.insertTokens?.length ? (
+                    <div className="mb-2 flex flex-wrap gap-1.5">
+                      {field.insertTokens.map((item) => (
+                        <button
+                          key={item.token}
+                          type="button"
+                          className="rounded-lg border border-violet-200 bg-violet-50 px-2 py-1 text-[11px] font-medium text-violet-900 hover:bg-violet-100 transition-colors"
+                          onClick={() => insertToken(field.key, item.token)}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                   {field.type === "textarea" ? (
-                    <textarea
-                      rows={4}
-                      maxLength={field.max}
-                      className="admin-input !rounded-xl"
-                      value={form[field.key]}
-                      placeholder={field.placeholder}
-                      onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    />
+                    field.autoGrow ? (
+                      <AutoGrowTextarea
+                        textareaRef={(node) => {
+                          fieldRefs.current[field.key] = node;
+                        }}
+                        maxLength={field.max}
+                        className="admin-input !rounded-xl min-h-[7rem] resize-none overflow-hidden leading-7"
+                        value={form[field.key]}
+                        placeholder={field.placeholder}
+                        onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      />
+                    ) : (
+                      <textarea
+                        rows={4}
+                        maxLength={field.max}
+                        className="admin-input !rounded-xl"
+                        value={form[field.key]}
+                        placeholder={field.placeholder}
+                        onChange={(e) => setForm((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                      />
+                    )
                   ) : (
                     <input
                       type={field.type === "number" ? "number" : "text"}
