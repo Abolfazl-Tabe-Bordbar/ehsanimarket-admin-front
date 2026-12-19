@@ -16,6 +16,7 @@ import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
 import TicketAssistantPanel from "./TicketAssistantPanel";
+import { fillCreditTicketMessage } from "@/utils/fillCreditTicketMessage";
 import {
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
@@ -49,7 +50,19 @@ function insertAtCursor(field, snippet, onChange) {
   requestAnimationFrame(() => field.setSelectionRange(caret, caret));
 }
 
-function TicketCustomerSmsModal({ open, onClose, phone, customerName, value, onChange, onSend, sending }) {
+function TicketCustomerSmsModal({
+  open,
+  onClose,
+  phone,
+  customerName,
+  value,
+  onChange,
+  onSend,
+  sending,
+  isCreditTicket,
+  creditTemplates,
+  creditContext,
+}) {
   const textareaRef = useRef(null);
   if (!open) return null;
 
@@ -108,21 +121,42 @@ function TicketCustomerSmsModal({ open, onClose, phone, customerName, value, onC
           </div>
 
           <div className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <label htmlFor="ticket-sms-body" className="text-xs font-bold text-gray-700">
                 متن پیامک
               </label>
-              <button
-                type="button"
-                className="rounded-lg border border-dashed border-[#CA8549]/40 bg-[#CA8549]/5 px-2 py-1 text-[11px] font-bold text-[#a56a38] transition hover:bg-[#CA8549]/10"
-                onClick={() => {
-                  const field = textareaRef.current;
-                  if (field) insertAtCursor(field, "fullname", onChange);
-                  else onChange(value ? `${value} fullname` : "fullname");
-                }}
-              >
-                + fullname
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {isCreditTicket && creditTemplates?.length > 0 ? (
+                  <select
+                    className="admin-input !w-auto !py-1 !text-[11px] max-w-[11rem]"
+                    value=""
+                    onChange={(e) => {
+                      const item = creditTemplates.find((row) => String(row.id) === e.target.value);
+                      if (!item || !creditContext) return;
+                      const filled = fillCreditTicketMessage(item.body, creditContext);
+                      onChange(filled);
+                    }}
+                  >
+                    <option value="">پیام خرید اعتباری...</option>
+                    {creditTemplates.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.title}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
+                <button
+                  type="button"
+                  className="rounded-lg border border-dashed border-[#CA8549]/40 bg-[#CA8549]/5 px-2 py-1 text-[11px] font-bold text-[#a56a38] transition hover:bg-[#CA8549]/10"
+                  onClick={() => {
+                    const field = textareaRef.current;
+                    if (field) insertAtCursor(field, "fullname", onChange);
+                    else onChange(value ? `${value} fullname` : "fullname");
+                  }}
+                >
+                  + fullname
+                </button>
+              </div>
             </div>
             <textarea
               id="ticket-sms-body"
@@ -315,7 +349,19 @@ function TicketDetail({ ticketId }) {
   }
   if (!data) return <p className="p-10 text-center text-sm text-gray-400">در حال بارگذاری...</p>;
 
-  const { ticket, messages, order, previousTickets, agents, cannedReplies, isManager, currentAdminId } = data;
+  const {
+    ticket,
+    messages,
+    order,
+    previousTickets,
+    agents,
+    cannedReplies,
+    isManager,
+    currentAdminId,
+    isCreditTicket,
+    creditMessageTemplates,
+    creditMessageContext,
+  } = data;
   const firstResponse = ticket.first_response_at
     ? (new Date(ticket.first_response_at) - new Date(ticket.createdAt)) / 60000
     : null;
@@ -334,6 +380,9 @@ function TicketDetail({ ticketId }) {
         onChange={setSmsModalText}
         onSend={submitTicketSms}
         sending={smsSending}
+        isCreditTicket={isCreditTicket}
+        creditTemplates={creditMessageTemplates}
+        creditContext={creditMessageContext}
       />
       {busy && <Loader />}
 
@@ -408,21 +457,44 @@ function TicketDetail({ ticketId }) {
                 یادداشت داخلی
               </button>
             </div>
-            {cannedReplies.length > 0 && !isInternal && (
-              <select
-                className="admin-input !w-auto !py-1.5 text-xs"
-                value=""
-                onChange={(e) => {
-                  const reply = cannedReplies.find((item) => String(item.id) === e.target.value);
-                  if (reply) setBody((prev) => (prev ? `${prev}\n${reply.body}` : reply.body));
-                }}
-              >
-                <option value="">درج پاسخ آماده...</option>
-                {cannedReplies.map((item) => (
-                  <option key={item.id} value={item.id}>{item.title}</option>
-                ))}
-              </select>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {cannedReplies.length > 0 && !isInternal && (
+                <select
+                  className="admin-input !w-auto !py-1.5 text-xs"
+                  value=""
+                  onChange={(e) => {
+                    const reply = cannedReplies.find((item) => String(item.id) === e.target.value);
+                    if (reply) setBody((prev) => (prev ? `${prev}\n${reply.body}` : reply.body));
+                  }}
+                >
+                  <option value="">درج پاسخ آماده...</option>
+                  {cannedReplies.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {isCreditTicket && creditMessageTemplates?.length > 0 && !isInternal && creditMessageContext && (
+                <select
+                  className="admin-input !w-auto !py-1.5 text-xs !border-violet-200 !bg-violet-50"
+                  value=""
+                  onChange={(e) => {
+                    const item = creditMessageTemplates.find((row) => String(row.id) === e.target.value);
+                    if (!item) return;
+                    const filled = fillCreditTicketMessage(item.body, creditMessageContext);
+                    setBody((prev) => (prev ? `${prev}\n\n${filled}` : filled));
+                  }}
+                >
+                  <option value="">پیام خرید اعتباری...</option>
+                  {creditMessageTemplates.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           </div>
 
           <textarea

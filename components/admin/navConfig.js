@@ -194,7 +194,7 @@ export const adminNavGroups = [
         href: "/p-admin/canned-replies",
         path: "/p-admin/canned-replies",
         label: "پاسخ‌های آماده",
-        description: "متن‌های تکراری کارشناس‌ها",
+        description: "پاسخ عمومی و پیام خرید اعتباری",
         icon: QuickreplyOutlined,
         permissions: SUPPORT_MANAGE,
       },

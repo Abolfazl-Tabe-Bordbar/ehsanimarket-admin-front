@@ -60,3 +60,13 @@ export const getCannedReplies = () => request("/support/canned-replies");
 export const saveCannedReply = (body, id) =>
   request(id ? `/support/canned-replies/${id}` : "/support/canned-replies", json(id ? "PUT" : "POST", body), { toast: true });
 export const deleteCannedReply = (id) => request(`/support/canned-replies/${id}`, { method: "DELETE" }, { toast: true });
+
+export const getCreditMessageTemplates = () => request("/support/credit-message-templates");
+export const saveCreditMessageTemplate = (body, id) =>
+  request(
+    id ? `/support/credit-message-templates/${id}` : "/support/credit-message-templates",
+    json(id ? "PUT" : "POST", body),
+    { toast: true }
+  );
+export const deleteCreditMessageTemplate = (id) =>
+  request(`/support/credit-message-templates/${id}`, { method: "DELETE" }, { toast: true });

@@ -1,5 +1,5 @@
 import AdminPageShell from "@/components/admin/ui/AdminPageShell";
-import CannedReplies from "@/components/templates/P-Admin/Support/CannedReplies";
+import CannedRepliesTabs from "@/components/templates/P-Admin/Support/CannedRepliesTabs";
 
 export const metadata = {
   title: "احسانی مارکت - پاسخ‌های آماده",
@@ -7,8 +7,11 @@ export const metadata = {
 
 function page() {
   return (
-    <AdminPageShell title="پاسخ‌های آماده" description="متن‌های تکراری که کارشناس با یک کلیک درج می‌کند">
-      <CannedReplies />
+    <AdminPageShell
+      title="پیام‌های آماده تیکت"
+      description="پاسخ‌های عمومی و پیام‌های مخصوص خرید اعتباری (چک)"
+    >
+      <CannedRepliesTabs />
     </AdminPageShell>
   );
 }
