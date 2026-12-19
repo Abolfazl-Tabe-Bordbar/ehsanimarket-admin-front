@@ -35,6 +35,17 @@ function fromReminderRow(row) {
   };
 }
 
+/** ساعت ۲۴ ساعته — مثلاً 15:30 */
+function normalizeTime24(raw) {
+  const m = String(raw ?? "").trim().match(/^(\d{1,2}):(\d{1,2})$/);
+  if (!m) return null;
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  if (h < 0 || h > 23 || min < 0 || min > 59) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(h)}:${pad(min)}`;
+}
+
 export default function TicketReminderFormModal({
   open,
   onClose,
@@ -76,13 +87,15 @@ export default function TicketReminderFormModal({
     e.preventDefault();
     if (!effectiveTicketId) return;
     if (!remindDate) return;
+    const time24 = normalizeTime24(remindTime);
+    if (!time24) return;
     setSaving(true);
     const payload = {
       ticket_id: effectiveTicketId,
       title: title.trim(),
       description: description.trim(),
       remind_date: toGregorianDateString(remindDate),
-      remind_time: remindTime,
+      remind_time: time24,
     };
     const res = isEdit
       ? await updateTicketReminder(editingReminder.id, payload)
@@ -162,13 +175,27 @@ export default function TicketReminderFormModal({
               />
             </div>
             <label className="block text-[11px] font-medium text-gray-700">
-              ساعت
+              ساعت (۲۴ ساعته)
               <input
-                type="time"
+                type="text"
                 dir="ltr"
-                className="admin-input mt-1"
+                inputMode="numeric"
+                autoComplete="off"
+                className="admin-input mt-1 tabular-nums tracking-wide"
+                placeholder="15:30"
+                pattern="([01][0-9]|2[0-3]):[0-5][0-9]"
+                title="ساعت به صورت ۲۴ ساعته، مثلاً 15:30"
+                maxLength={5}
                 value={remindTime}
-                onChange={(e) => setRemindTime(e.target.value)}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, "").slice(0, 4);
+                  if (digits.length <= 2) setRemindTime(digits);
+                  else setRemindTime(`${digits.slice(0, 2)}:${digits.slice(2)}`);
+                }}
+                onBlur={() => {
+                  const n = normalizeTime24(remindTime);
+                  if (n) setRemindTime(n);
+                }}
                 required
               />
             </label>
