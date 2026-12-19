@@ -33,6 +33,12 @@ const query = (params = {}) => {
 
 export const getTickets = (params) => request(`/tickets${query(params)}`);
 export const getTicketSummary = () => request("/tickets/summary");
+export const getTicketRemindersDue = () => request("/tickets/reminders/due");
+export const getTicketReminders = (params) => request(`/tickets/reminders${query(params)}`);
+export const createTicketReminder = (body) =>
+  request("/tickets/reminders", json("POST", body), { toast: true });
+export const markTicketReminderRead = (id) =>
+  request(`/tickets/reminders/${id}/read`, { method: "POST" }, { toast: false });
 export const getAdminTicket = (id) => request(`/tickets/${id}`);
 export const updateTicket = (id, body) => request(`/tickets/${id}`, json("PUT", body), { toast: true });
 export const replyAdminTicket = (id, formData) =>

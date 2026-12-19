@@ -15,6 +15,7 @@ import PhoneIphoneOutlinedIcon from "@mui/icons-material/PhoneIphoneOutlined";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutline";
 import SendRoundedIcon from "@mui/icons-material/SendRounded";
+import TicketAssistantPanel from "./TicketAssistantPanel";
 import {
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
@@ -487,6 +488,11 @@ function TicketDetail({ ticketId }) {
       </div>
 
       <div className="space-y-4">
+        <TicketAssistantPanel
+          ticketId={ticket.id}
+          ticketLabel={`#${faId(ticket.id)} — ${ticket.subject}`}
+          compact
+        />
         <SideBox title="مدیریت تیکت">
           <label className="block space-y-1 text-xs text-gray-600">
             وضعیت

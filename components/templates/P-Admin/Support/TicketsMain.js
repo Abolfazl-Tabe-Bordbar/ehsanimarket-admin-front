@@ -6,6 +6,7 @@ import SearchIcon from "@mui/icons-material/Search";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { getSupportAgents, getTicketCategories, getTickets } from "@/funcs/support";
 import TicketStatusTabs from "./TicketStatusTabs";
+import TicketAssistantPanel from "./TicketAssistantPanel";
 import {
   PRIORITY_OPTIONS,
   PriorityBadge,
@@ -43,6 +44,7 @@ function TicketsMain({ initialAssigned = "" }) {
 
   return (
     <section className="admin-section space-y-4">
+      <TicketAssistantPanel />
       <TicketStatusTabs
         status={filters.status}
         counts={data?.statusCounts}
