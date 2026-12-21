@@ -192,6 +192,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
     if (forceFreeShippingOnly) return "free_shipping";
     if (festival?.type === "discount") return "discount";
     if (festival?.type === "amazing") return "amazing";
+    if (festival?.type === "free_shipping") return "free_shipping";
     return "discount";
   });
   const isDiscount = festivalType === "discount";
@@ -563,7 +564,9 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
           <div className="space-y-2">
             <label className="block text-sm font-bold">نوع جشنواره</label>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {FESTIVAL_TYPE_OPTIONS.filter((option) => option.value !== "free_shipping").map((option) => {
+              {FESTIVAL_TYPE_OPTIONS.filter(
+                (option) => option.value !== "free_shipping" || festival?.type === "free_shipping"
+              ).map((option) => {
                 const selected = festivalType === option.value;
                 return (
                   <button

@@ -5,10 +5,14 @@ import EmptyMessage from "@/components/modules/EmptyMessage";
 import getFestivals from "@/funcs/getFestivals";
 import getCookie from "@/funcs/cookies/getCookie";
 
+function isCartWideFreeShipping(item) {
+  return item?.type === "free_shipping" && !(item.products || []).length;
+}
+
 function filterFestivalsByKind(list, kind) {
   const rows = list || [];
-  if (kind === "free_shipping") return rows.filter((item) => item.type === "free_shipping");
-  if (kind === "promo") return rows.filter((item) => item.type !== "free_shipping");
+  if (kind === "free_shipping") return rows.filter(isCartWideFreeShipping);
+  if (kind === "promo") return rows.filter((item) => !isCartWideFreeShipping(item));
   return rows;
 }
 
