@@ -8,7 +8,10 @@ import Loader from "@/components/modules/Loader";
 import getUserDetail from "@/funcs/getUserDetail";
 import getCookie from "@/funcs/cookies/getCookie";
 import PurchaseDetailsModal from "@/components/templates/P-Admin/Purchases/PurchaseDetailsModal";
-import { purchaseTabStatusConfig } from "@/components/templates/P-Admin/Purchases/purchaseHelpers";
+import {
+  getPurchaseDeliveryMethodShort,
+  purchaseTabStatusConfig,
+} from "@/components/templates/P-Admin/Purchases/purchaseHelpers";
 import { siteUrl, uploadUrl } from "@/data/variables";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import KeyboardArrowDownOutlinedIcon from "@mui/icons-material/KeyboardArrowDownOutlined";
@@ -295,6 +298,10 @@ function UserDetailMain({ userId }) {
                     <div className="whitespace-nowrap text-sm">
                       <span>مبلغ:</span>{" "}
                       <span className="font-bold">{order.total_price.toLocaleString("fa")} تومان</span>
+                    </div>
+                    <div className="whitespace-nowrap text-sm">
+                      <span>تحویل:</span>{" "}
+                      <span className="font-bold">{getPurchaseDeliveryMethodShort(order)}</span>
                     </div>
                     <span
                       className={`inline-flex w-fit items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusBadge.className}`}

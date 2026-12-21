@@ -50,7 +50,7 @@ function Main({ data }) {
 
       title="جشنواره"
 
-      description="ارسال رایگان برای شهرهای منتخب وقتی مبلغ سبد به حد تعیین‌شده برسد"
+      description="تخفیف درصدی یا ویترین شگفت‌انگیز روی محصولات انتخابی"
 
       actions={
 
@@ -111,6 +111,10 @@ function Main({ data }) {
         editingId={editingId}
 
         onEdit={openEdit}
+
+        listKind="promo"
+
+        emptyText="هیچ جشنواره تخفیفی ثبت نشده است."
 
       />
 

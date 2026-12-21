@@ -5,7 +5,21 @@ import EmptyMessage from "@/components/modules/EmptyMessage";
 import getFestivals from "@/funcs/getFestivals";
 import getCookie from "@/funcs/cookies/getCookie";
 
-function FestivalsList({ data, refreshKey = 0, editingId = null, onEdit }) {
+function filterFestivalsByKind(list, kind) {
+  const rows = list || [];
+  if (kind === "free_shipping") return rows.filter((item) => item.type === "free_shipping");
+  if (kind === "promo") return rows.filter((item) => item.type !== "free_shipping");
+  return rows;
+}
+
+function FestivalsList({
+  data,
+  refreshKey = 0,
+  editingId = null,
+  onEdit,
+  listKind = null,
+  emptyText = "هیچ جشنواره‌ای ثبت نشده است.",
+}) {
   const [shownData, setShownData] = useState(data);
 
   const refresh = () => {
@@ -22,7 +36,7 @@ function FestivalsList({ data, refreshKey = 0, editingId = null, onEdit }) {
     if (refreshKey > 0) refresh();
   }, [refreshKey]);
 
-  const festivals = shownData?.body || [];
+  const festivals = filterFestivalsByKind(shownData?.body, listKind);
   const now = Date.now();
   const activeNow = festivals.filter((item) => {
     if (!item.is_active) return false;
@@ -36,7 +50,9 @@ function FestivalsList({ data, refreshKey = 0, editingId = null, onEdit }) {
       {festivals.length > 0 && (
         <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="admin-card flex items-center justify-between px-4 py-3">
-            <span className="text-sm text-gray-600">تعداد جشنواره‌ها</span>
+            <span className="text-sm text-gray-600">
+              {listKind === "free_shipping" ? "قوانین ارسال رایگان" : "تعداد جشنواره‌ها"}
+            </span>
             <span className="text-lg font-bold text-[#141c32]">{festivals.length}</span>
           </div>
           <div className="admin-card flex items-center justify-between px-4 py-3">
@@ -53,7 +69,7 @@ function FestivalsList({ data, refreshKey = 0, editingId = null, onEdit }) {
       )}
 
       {!festivals.length ? (
-        <EmptyMessage text="هیچ جشنواره‌ای ثبت نشده است." />
+        <EmptyMessage text={emptyText} />
       ) : (
         <div className="admin-list">
           {festivals.map((festival) => (

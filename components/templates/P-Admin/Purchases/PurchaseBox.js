@@ -24,6 +24,9 @@ import {
   getPurchaseUserMessage,
   getFestivalTagsForPurchase,
   getPurchasePaymentMethodLabel,
+  getPurchaseDeliveryMethodLabel,
+  getPurchaseDeliveryMethodShort,
+  isPickupDelivery,
   purchaseTabStatusConfig,
 } from "./purchaseHelpers";
 import CopyButton from "./CopyButton";
@@ -125,6 +128,8 @@ function PurchaseBox({
   const fullName = `${purchaseInfo.user.first_name} ${purchaseInfo.user.last_name}`;
   const paymentRef = purchaseInfo?.payment?.ref_id;
   const paymentTypeLabel = getPurchasePaymentMethodLabel(purchaseInfo?.payment_method);
+  const deliveryLabel = getPurchaseDeliveryMethodLabel(purchaseInfo);
+  const deliveryShort = getPurchaseDeliveryMethodShort(purchaseInfo);
   const reviewDate = getPurchaseReviewDate(purchaseInfo, status);
 
   return (
@@ -182,6 +187,17 @@ function PurchaseBox({
               </span>
               <FestivalPurchaseTag festivalTags={getFestivalTagsForPurchase(purchaseInfo)} />
               <CreditPurchaseTag purchaseInfo={purchaseInfo} />
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
+                  isPickupDelivery(purchaseInfo)
+                    ? "border-teal-200 bg-teal-50 text-teal-900"
+                    : "border-sky-200 bg-sky-50 text-sky-900"
+                }`}
+                title={deliveryLabel}
+              >
+                <LocalShippingOutlinedIcon sx={{ fontSize: 14 }} />
+                {deliveryShort}
+              </span>
             </div>
           </div>
 
@@ -198,6 +214,12 @@ function PurchaseBox({
               highlight
             />
             <MetaItem icon={PaymentsOutlinedIcon} label="نوع پرداخت" value={paymentTypeLabel} />
+            <MetaItem
+              icon={LocalShippingOutlinedIcon}
+              label="نحوه تحویل"
+              value={deliveryLabel}
+              highlight={isPickupDelivery(purchaseInfo)}
+            />
             {paymentRef ? (
               <MetaItem
                 icon={ReceiptLongOutlinedIcon}

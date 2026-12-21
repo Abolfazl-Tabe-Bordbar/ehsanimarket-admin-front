@@ -348,8 +348,15 @@ export const adminNavGroups = [
         href: "/p-admin/festivals",
         path: "/p-admin/festivals",
         label: "جشنواره",
-        description: "جشنواره ارسال رایگان بر اساس شهر و مبلغ سبد",
+        description: "تخفیف درصدی و ویترین شگفت‌انگیز روی محصولات",
         icon: CelebrationOutlined,
+      },
+      {
+        href: "/p-admin/free-shipping",
+        path: "/p-admin/free-shipping",
+        label: "ارسال رایگان",
+        description: "بازه زمانی، شهر و حداقل مبلغ سبد برای ارسال رایگان",
+        icon: LocalShippingOutlined,
       },
       {
         href: "/p-admin/discount-plans",

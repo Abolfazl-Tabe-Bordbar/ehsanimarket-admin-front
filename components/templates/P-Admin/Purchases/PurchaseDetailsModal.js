@@ -7,6 +7,7 @@ import CalendarTodayOutlinedIcon from "@mui/icons-material/CalendarTodayOutlined
 import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import PersonOutlineOutlinedIcon from "@mui/icons-material/PersonOutlineOutlined";
 import LocalMallOutlinedIcon from "@mui/icons-material/LocalMallOutlined";
+import LocalShippingOutlinedIcon from "@mui/icons-material/LocalShippingOutlined";
 import AccessTimeOutlinedIcon from "@mui/icons-material/AccessTimeOutlined";
 import PaymentsOutlinedIcon from "@mui/icons-material/PaymentsOutlined";
 import CopyButton from "./CopyButton";
@@ -20,6 +21,8 @@ import {
   getPurchaseUserMessage,
   getFestivalTagsForPurchase,
   getPurchasePaymentMethodLabel,
+  getPurchaseDeliveryMethodLabel,
+  isPickupDelivery,
   isCreditPurchase,
   purchaseTabStatusConfig,
 } from "./purchaseHelpers";
@@ -105,6 +108,23 @@ function PurchaseDetails({
                 <span className="text-gray-600">نوع پرداخت:</span>
                 <span className="font-bold text-brand-navy">
                   {getPurchasePaymentMethodLabel(purchaseInfo?.payment_method)}
+                </span>
+              </div>
+
+              <div
+                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm ${
+                  isPickupDelivery(purchaseInfo)
+                    ? "border-teal-200 bg-teal-50/80"
+                    : "border-sky-200 bg-sky-50/80"
+                }`}
+              >
+                <LocalShippingOutlinedIcon
+                  sx={{ fontSize: 16 }}
+                  className={isPickupDelivery(purchaseInfo) ? "text-teal-700" : "text-sky-700"}
+                />
+                <span className="text-gray-600">نحوه تحویل:</span>
+                <span className="font-bold text-brand-navy">
+                  {getPurchaseDeliveryMethodLabel(purchaseInfo)}
                 </span>
               </div>
 

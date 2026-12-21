@@ -176,7 +176,7 @@ const FESTIVAL_TYPE_OPTIONS = [
   },
 ];
 
-function FestivalFormPanel({ onClose, festival, onSaved }) {
+function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly = false }) {
   const panelRef = useRef(null);
   const isEdit = Boolean(festival?.id);
   const [isLoading, setIsLoading] = useState(false);
@@ -189,9 +189,10 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
   const [startTime, setStartTime] = useState(() => toTimeValue(festival?.starts_at, "00:00"));
   const [endTime, setEndTime] = useState(() => toTimeValue(festival?.ends_at, "23:59"));
   const [festivalType, setFestivalType] = useState(() => {
+    if (forceFreeShippingOnly) return "free_shipping";
     if (festival?.type === "discount") return "discount";
     if (festival?.type === "amazing") return "amazing";
-    return "free_shipping";
+    return "discount";
   });
   const isDiscount = festivalType === "discount";
   const isAmazing = festivalType === "amazing";
@@ -468,7 +469,7 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
         return;
       }
     }
-    if (!selectedProducts.length) {
+    if (!forceFreeShippingOnly && !selectedProducts.length) {
       setFormError("حداقل یک محصول انتخاب کنید");
       return;
     }
@@ -490,7 +491,7 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
       exact_time: true,
       is_active: Boolean(data.is_active),
       city_names: isDiscount || isAmazing ? [] : selectedCities,
-      product_ids: selectedProducts.map((item) => item.id),
+      product_ids: forceFreeShippingOnly ? [] : selectedProducts.map((item) => item.id),
       product_discounts: isAmazing
         ? Object.fromEntries(
             selectedProducts.map((item) => {
@@ -529,13 +530,21 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
         <div className="flex items-start justify-between gap-3 border-b border-gray-100 bg-gradient-to-l from-[#253c8a]/5 to-[#CA8549]/10 px-5 py-4 md:px-6">
           <div>
             <h2 className="text-base font-bold text-brand-navy md:text-lg">
-              {isEdit ? "ویرایش جشنواره" : "ایجاد جشنواره جدید"}
+              {forceFreeShippingOnly
+                ? isEdit
+                  ? "ویرایش ارسال رایگان"
+                  : "قانون ارسال رایگان جدید"
+                : isEdit
+                  ? "ویرایش جشنواره"
+                  : "ایجاد جشنواره جدید"}
             </h2>
             {isEdit ? (
               <p className="mt-1 text-xs text-gray-500">{festival.name}</p>
             ) : (
               <p className="mt-1 text-xs text-gray-500">
-                نوع جشنواره، محصولات و بازه زمانی را مشخص کنید
+                {forceFreeShippingOnly
+                  ? "بازه زمانی، شهرها و حداقل مبلغ سبد را مشخص کنید"
+                  : "نوع جشنواره، محصولات و بازه زمانی را مشخص کنید"}
               </p>
             )}
           </div>
@@ -550,10 +559,11 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
         </div>
 
         <form className="space-y-5 px-5 py-5 md:px-6 md:py-6" onSubmit={handleSubmit(onSubmit)}>
+          {!forceFreeShippingOnly ? (
           <div className="space-y-2">
             <label className="block text-sm font-bold">نوع جشنواره</label>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {FESTIVAL_TYPE_OPTIONS.map((option) => {
+              {FESTIVAL_TYPE_OPTIONS.filter((option) => option.value !== "free_shipping").map((option) => {
                 const selected = festivalType === option.value;
                 return (
                   <button
@@ -574,6 +584,7 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
               })}
             </div>
           </div>
+          ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">
@@ -811,6 +822,7 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
           </div>
           )}
 
+          {!forceFreeShippingOnly ? (
           <div className="rounded-xl border border-gray-100 p-4">
             <h3 className="mb-3 text-sm font-bold">محصولات جشنواره</h3>
             <div className="grid gap-4 lg:grid-cols-2">
@@ -942,12 +954,19 @@ function FestivalFormPanel({ onClose, festival, onSaved }) {
               </div>
             </div>
           </div>
+          ) : null}
 
           {formError && <p className="text-sm text-red-500">{formError}</p>}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 pt-4">
             <button type="submit" className="admin-btn-primary !px-6 !py-2 text-sm">
-              {isEdit ? "ذخیره تغییرات" : "ثبت جشنواره"}
+              {forceFreeShippingOnly
+                ? isEdit
+                  ? "ذخیره تغییرات"
+                  : "ثبت ارسال رایگان"
+                : isEdit
+                  ? "ذخیره تغییرات"
+                  : "ثبت جشنواره"}
             </button>
             <button
               type="button"

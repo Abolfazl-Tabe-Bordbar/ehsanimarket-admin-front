@@ -5,6 +5,27 @@ export function getPurchasePaymentMethodLabel(paymentMethod) {
   return "درگاه آنلاین";
 }
 
+export function isPickupDelivery(purchaseInfo) {
+  return String(purchaseInfo?.delivery_method || "shipping").toLowerCase() === "pickup";
+}
+
+export function getPurchaseDeliveryMethodShort(purchaseInfo) {
+  return isPickupDelivery(purchaseInfo) ? "تحویل حضوری" : "ارسال پستی";
+}
+
+/** نحوه تحویلی که مشتری در سبد انتخاب کرده (جدا از نوع پرداخت) */
+export function getPurchaseDeliveryMethodLabel(purchaseInfo) {
+  if (!isPickupDelivery(purchaseInfo)) {
+    return "ارسال پستی";
+  }
+  const branch = purchaseInfo?.pickupBranch || purchaseInfo?.pickup_branch;
+  if (branch?.name) {
+    const city = branch.city ? ` (${branch.city})` : "";
+    return `تحویل حضوری — ${branch.name}${city}`;
+  }
+  return "تحویل حضوری از شعبه";
+}
+
 export function isCreditPurchase(purchaseInfo) {
   return purchaseInfo?.payment_method === "credit";
 }
