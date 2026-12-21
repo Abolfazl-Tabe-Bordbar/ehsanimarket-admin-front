@@ -27,6 +27,8 @@ import {
   getPurchaseDeliveryMethodLabel,
   getPurchaseDeliveryMethodShort,
   isPickupDelivery,
+  isExpressDelivery,
+  isExpressCustomerPurchase,
   purchaseTabStatusConfig,
 } from "./purchaseHelpers";
 import CopyButton from "./CopyButton";
@@ -131,6 +133,8 @@ function PurchaseBox({
   const deliveryLabel = getPurchaseDeliveryMethodLabel(purchaseInfo);
   const deliveryShort = getPurchaseDeliveryMethodShort(purchaseInfo);
   const reviewDate = getPurchaseReviewDate(purchaseInfo, status);
+  const expressCustomer = isExpressCustomerPurchase(purchaseInfo);
+  const expressOrder = isExpressDelivery(purchaseInfo);
 
   return (
     <div className="space-y-3">
@@ -156,7 +160,11 @@ function PurchaseBox({
         />
       ) : null}
 
-      <div className="admin-card overflow-hidden !p-0">
+      <div
+        className={`admin-card overflow-hidden !p-0 ${
+          expressCustomer ? "ring-2 ring-amber-400 bg-amber-50/70" : ""
+        }`}
+      >
         <div className="p-4 md:p-5 space-y-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="flex items-start gap-3 min-w-0">
@@ -187,11 +195,18 @@ function PurchaseBox({
               </span>
               <FestivalPurchaseTag festivalTags={getFestivalTagsForPurchase(purchaseInfo)} />
               <CreditPurchaseTag purchaseInfo={purchaseInfo} />
+              {expressCustomer ? (
+                <span className="inline-flex items-center rounded-full border border-amber-300 bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-900">
+                  مشتری ارسال سریع
+                </span>
+              ) : null}
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
                   isPickupDelivery(purchaseInfo)
                     ? "border-teal-200 bg-teal-50 text-teal-900"
-                    : "border-sky-200 bg-sky-50 text-sky-900"
+                    : expressOrder
+                      ? "border-amber-300 bg-amber-100 text-amber-900"
+                      : "border-sky-200 bg-sky-50 text-sky-900"
                 }`}
                 title={deliveryLabel}
               >

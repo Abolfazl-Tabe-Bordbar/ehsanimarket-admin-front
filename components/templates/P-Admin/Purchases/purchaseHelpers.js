@@ -9,12 +9,26 @@ export function isPickupDelivery(purchaseInfo) {
   return String(purchaseInfo?.delivery_method || "shipping").toLowerCase() === "pickup";
 }
 
+export function isExpressDelivery(purchaseInfo) {
+  return String(purchaseInfo?.delivery_method || "").toLowerCase() === "express";
+}
+
+export function isExpressCustomerPurchase(purchaseInfo) {
+  return (
+    isExpressDelivery(purchaseInfo) ||
+    purchaseInfo?.user?.express_shipping_status === "approved"
+  );
+}
+
 export function getPurchaseDeliveryMethodShort(purchaseInfo) {
-  return isPickupDelivery(purchaseInfo) ? "تحویل حضوری" : "ارسال پستی";
+  if (isPickupDelivery(purchaseInfo)) return "تحویل حضوری";
+  if (isExpressDelivery(purchaseInfo)) return "ارسال سریع";
+  return "ارسال پستی";
 }
 
 /** نحوه تحویلی که مشتری در سبد انتخاب کرده (جدا از نوع پرداخت) */
 export function getPurchaseDeliveryMethodLabel(purchaseInfo) {
+  if (isExpressDelivery(purchaseInfo)) return "ارسال سریع (کمتر از ۶۰ دقیقه)";
   if (!isPickupDelivery(purchaseInfo)) {
     return "ارسال پستی";
   }

@@ -40,6 +40,7 @@ import {
   HistoryOutlined,
   CreditCardOutlined,
   CancelOutlined,
+  FlashOnOutlined,
 } from "@mui/icons-material";
 
 // دسترسی‌های پشتیبانی؛ آیتم‌هایی که permissions دارند فقط برای مدیران دارای آن دسترسی نمایش داده می‌شوند
@@ -150,6 +151,14 @@ export const adminNavGroups = [
         description: "شعب فروشگاه و هزینه جمع‌آوری سبد",
         icon: LocalShippingOutlined,
         permissions: ["pickup_branches_manage"],
+      },
+      {
+        href: "/p-admin/express-shipping",
+        path: "/p-admin/express-shipping",
+        label: "ارسال سریع",
+        description: "درخواست فعال‌سازی ارسال کمتر از ۶۰ دقیقه",
+        icon: FlashOnOutlined,
+        permissions: ["orders_access"],
       },
       {
         href: "/p-admin/cod24",

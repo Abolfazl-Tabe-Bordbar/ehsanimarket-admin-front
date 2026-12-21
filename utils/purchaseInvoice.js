@@ -111,7 +111,11 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
       if (m === "pickup") return "تحویل در محل";
       return "درگاه آنلاین";
     })(),
-    shippingMethodLabel: isPickup ? "تحویل از شعبه" : "پست پیشتاز",
+    shippingMethodLabel: isPickup
+      ? "تحویل از شعبه"
+      : purchaseInfo?.delivery_method === "express"
+        ? "ارسال سریع"
+        : "پست پیشتاز",
     amountInWords: tomansToPersianWords(grandTotal),
     seller,
     buyer,
