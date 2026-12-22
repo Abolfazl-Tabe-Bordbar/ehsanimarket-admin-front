@@ -3,10 +3,19 @@
 import SimpleListManager from "./SimpleListManager";
 import { deleteCannedReply, getCannedReplies, saveCannedReply } from "@/funcs/support";
 import { fa } from "./supportHelpers";
+import { CREDIT_MESSAGE_VARIABLE_TOKENS } from "@/utils/fillCreditTicketMessage";
 
 const FIELDS = [
   { key: "title", label: "عنوان (برای انتخاب سریع)", type: "text", max: 80, placeholder: "مثلاً: درخواست عکس کالا" },
-  { key: "body", label: "متن پاسخ", type: "textarea", max: 3000 },
+  {
+    key: "body",
+    label: "متن پاسخ",
+    type: "textarea",
+    max: 3000,
+    autoGrow: true,
+    insertTokens: CREDIT_MESSAGE_VARIABLE_TOKENS,
+    placeholder: `مثال:\n{{نام_کامل}} عزیز، تیکت {{شماره_تیکت}} بررسی شد.`,
+  },
   { key: "sort_order", label: "ترتیب نمایش", type: "number", placeholder: "خودکار" },
 ];
 

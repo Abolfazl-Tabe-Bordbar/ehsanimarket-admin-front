@@ -464,7 +464,10 @@ function TicketDetail({ ticketId }) {
                   value=""
                   onChange={(e) => {
                     const reply = cannedReplies.find((item) => String(item.id) === e.target.value);
-                    if (reply) setBody((prev) => (prev ? `${prev}\n${reply.body}` : reply.body));
+                    if (reply) {
+                      const filled = fillCreditTicketMessage(reply.body, creditMessageContext || {});
+                      setBody((prev) => (prev ? `${prev}\n${filled}` : filled));
+                    }
                   }}
                 >
                   <option value="">درج پاسخ آماده...</option>
