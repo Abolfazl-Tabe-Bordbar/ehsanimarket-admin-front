@@ -487,19 +487,18 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
           return;
         }
       }
-    } else if (isFreeShipping || isExpressFree) {
+    } else if (isFreeShipping) {
       if (!(Number(data.min_cart_amount) >= 1)) {
         setFormError("مبلغ حداقل سبد اجباری است");
         return;
       }
-      if (isFreeShipping && !selectedCities.length) {
+      if (!selectedCities.length) {
         setFormError("حداقل یک شهر را انتخاب کنید");
         return;
       }
-      if (isExpressFree && !selectedTagIds.length) {
-        setFormError("حداقل یک تگ کاربر را انتخاب کنید");
-        return;
-      }
+    } else if (isExpressFree && !selectedTagIds.length) {
+      setFormError("حداقل یک تگ کاربر را انتخاب کنید");
+      return;
     }
     if (!forceFreeShippingOnly && !isExpressFree && !selectedProducts.length) {
       setFormError("حداقل یک محصول انتخاب کنید");
@@ -517,7 +516,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
         : isAmazing && String(data.discount_percent ?? "").trim()
           ? discountPercent
           : null,
-      min_cart_amount: isDiscount || isAmazing ? 0 : Number(data.min_cart_amount),
+      min_cart_amount: isDiscount || isAmazing || isExpressFree ? 0 : Number(data.min_cart_amount),
       starts_at: startDateTime,
       ends_at: endDateTime,
       exact_time: true,
@@ -637,7 +636,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
                 <p className="text-xs text-red-500">نام جشنواره اجباری است</p>
               )}
             </div>
-            {isDiscount || isAmazing ? (
+            {isExpressFree ? null : isDiscount || isAmazing ? (
               <div className="space-y-2">
                 <label className="block text-sm font-bold">
                   {isAmazing ? "درصد پیش‌فرض (اختیاری)" : "درصد تخفیف"}

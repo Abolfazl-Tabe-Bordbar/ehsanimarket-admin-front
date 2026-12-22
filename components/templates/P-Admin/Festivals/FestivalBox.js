@@ -150,6 +150,11 @@ function FestivalBox({ festival, onChanged, onEdit, isEditing = false }) {
                     : "دلبخواه / بدون"}
                 </p>
               </>
+            ) : isExpressFree ? (
+              <>
+                <p className="text-[11px] font-medium text-gray-500">حداقل سبد</p>
+                <p className="mt-1 text-sm font-bold text-[#CA8549]">بدون حداقل</p>
+              </>
             ) : (
               <>
                 <p className="text-[11px] font-medium text-gray-500">حداقل سبد</p>
