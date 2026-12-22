@@ -11,6 +11,7 @@ import {
   getCod24WebhookLogs,
   saveCod24ShopAddresses,
 } from "@/funcs/cod24";
+import SnappboxTestModal from "./SnappboxTestModal";
 
 const FALLBACK_CARRIERS = [
   { value: 1, label: "پست جمهوری اسلامی" },
@@ -205,6 +206,7 @@ export default function Cod24SettingsClient() {
   const [logs, setLogs] = useState([]);
   const [rows, setRows] = useState([]);
   const [carrierOptions, setCarrierOptions] = useState(FALLBACK_CARRIERS);
+  const [snappTestOpen, setSnappTestOpen] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -351,7 +353,8 @@ export default function Cod24SettingsClient() {
     <div className="admin-section space-y-4">
       {(loading || saving) && <Loader />}
 
-      <CardHeader configured={configured} />
+      <CardHeader configured={configured} onTestSnapp={() => setSnappTestOpen(true)} />
+      <SnappboxTestModal open={snappTestOpen} onClose={() => setSnappTestOpen(false)} />
 
       <p className="text-xs leading-6 text-gray-600">
         در این قسمت اطلاعات باید از پنل Cod24 درج شود. اگر یک آدرس API چند سرویس دارد، همه را تیک بزنید.
@@ -584,20 +587,23 @@ function WebhookLogSection({ logs, webhookUrl, onRefresh }) {
   );
 }
 
-function CardHeader({ configured }) {
+function CardHeader({ configured, onTestSnapp }) {
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3">
       <LocalShippingOutlinedIcon sx={{ fontSize: 22, color: "#5b21b6" }} />
       <h2 className="text-base font-bold text-[#253c8a]">Cod24 — آدرس‌های مبدا</h2>
       {configured ? (
-        <span className="mr-auto rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
+        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700">
           API متصل
         </span>
       ) : (
-        <span className="mr-auto rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
+        <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-800">
           COD24_USERNAME / PASSWORD روی سرور را چک کنید
         </span>
       )}
+      <button type="button" className="admin-btn-secondary mr-auto" onClick={onTestSnapp}>
+        تست اسنپ باکس
+      </button>
     </div>
   );
 }
