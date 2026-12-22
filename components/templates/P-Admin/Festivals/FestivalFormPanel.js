@@ -261,6 +261,10 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
       description: festival?.description || "",
       min_cart_amount: Number(festival?.min_cart_amount) || "",
       discount_percent: Number(festival?.discount_percent) || "",
+      display_priority:
+        festival?.display_priority == null || festival?.display_priority === ""
+          ? 0
+          : Number(festival.display_priority),
       is_active: festival?.is_active !== false,
     },
   });
@@ -516,6 +520,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
         : isAmazing && String(data.discount_percent ?? "").trim()
           ? discountPercent
           : null,
+      display_priority: isDiscount || isAmazing ? Number(data.display_priority) || 0 : 0,
       min_cart_amount: isDiscount || isAmazing || isExpressFree ? 0 : Number(data.min_cart_amount),
       starts_at: startDateTime,
       ends_at: endDateTime,
@@ -636,6 +641,25 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
                 <p className="text-xs text-red-500">نام جشنواره اجباری است</p>
               )}
             </div>
+            {isExpressFree ? null : isDiscount || isAmazing ? (
+              <div className="space-y-2">
+                <label className="block text-sm font-bold">اولویت نمایش</label>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  step={1}
+                  inputMode="numeric"
+                  dir="ltr"
+                  className="admin-input text-left"
+                  placeholder="1"
+                  {...register("display_priority")}
+                />
+                <p className="text-[11px] text-gray-500">
+                  اگر چند جشنواره همزمان باشد، عدد کوچک‌تر بالاتر نشان داده می‌شود.
+                </p>
+              </div>
+            ) : null}
             {isExpressFree ? null : isDiscount || isAmazing ? (
               <div className="space-y-2">
                 <label className="block text-sm font-bold">

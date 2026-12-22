@@ -84,6 +84,11 @@ function FestivalBox({ festival, onChanged, onEdit, isEditing = false }) {
                         ? "ارسال رایگان (۶۰ دقیقه)"
                         : "ارسال رایگان"}
                 </span>
+                {isAmazing || isDiscount ? (
+                  <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-bold text-gray-600">
+                    اولویت {Number(festival.display_priority || 0).toLocaleString("fa-IR")}
+                  </span>
+                ) : null}
               </div>
               {festival.description ? (
                 <p className="mt-1 line-clamp-2 text-xs text-gray-500">{festival.description}</p>

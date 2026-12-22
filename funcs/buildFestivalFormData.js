@@ -12,6 +12,7 @@ export function buildFestivalFormData(
     "description",
     "type",
     "discount_percent",
+    "display_priority",
     "min_cart_amount",
     "starts_at",
     "ends_at",
