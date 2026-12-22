@@ -115,7 +115,9 @@ export function buildPurchaseInvoiceModel(purchaseInfo, siteSettings = {}) {
       ? "تحویل از شعبه"
       : purchaseInfo?.delivery_method === "express"
         ? "ارسال سریع"
-        : "پست پیشتاز",
+        : purchaseInfo?.delivery_method === "snappbox"
+          ? "اسنپ‌باکس"
+          : "پست پیشتاز",
     amountInWords: tomansToPersianWords(grandTotal),
     seller,
     buyer,

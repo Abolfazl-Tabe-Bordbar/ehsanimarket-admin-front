@@ -13,6 +13,10 @@ export function isExpressDelivery(purchaseInfo) {
   return String(purchaseInfo?.delivery_method || "").toLowerCase() === "express";
 }
 
+export function isSnappboxDelivery(purchaseInfo) {
+  return String(purchaseInfo?.delivery_method || "").toLowerCase() === "snappbox";
+}
+
 export function isExpressCustomerPurchase(purchaseInfo) {
   return (
     isExpressDelivery(purchaseInfo) ||
@@ -23,12 +27,14 @@ export function isExpressCustomerPurchase(purchaseInfo) {
 export function getPurchaseDeliveryMethodShort(purchaseInfo) {
   if (isPickupDelivery(purchaseInfo)) return "تحویل حضوری";
   if (isExpressDelivery(purchaseInfo)) return "ارسال سریع";
+  if (isSnappboxDelivery(purchaseInfo)) return "اسنپ‌باکس";
   return "ارسال پستی";
 }
 
 /** نحوه تحویلی که مشتری در سبد انتخاب کرده (جدا از نوع پرداخت) */
 export function getPurchaseDeliveryMethodLabel(purchaseInfo) {
   if (isExpressDelivery(purchaseInfo)) return "ارسال سریع (کمتر از ۶۰ دقیقه)";
+  if (isSnappboxDelivery(purchaseInfo)) return "ارسال اسنپ‌باکس";
   if (!isPickupDelivery(purchaseInfo)) {
     return "ارسال پستی";
   }
