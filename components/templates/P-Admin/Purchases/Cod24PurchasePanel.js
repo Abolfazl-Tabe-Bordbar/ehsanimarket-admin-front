@@ -20,6 +20,7 @@ import {
   setCod24Carrier,
   refreshCod24OrderStatus,
 } from "@/funcs/cod24";
+import { isSnappboxDelivery } from "./purchaseHelpers";
 
 /** Cod24 purchase modal uses z-[10050]; SweetAlert must stack above it. */
 function cod24PanelSwal(options = {}) {
@@ -80,7 +81,7 @@ const FREIGHT_MAIN_PRICE_KEYS = [
 
 const FREIGHT_PACKAGING_KEYS = ["packageingPrice", "packagingPrice", "packagePrice", "packaging"];
 
-function showFreightQuoteModal(kind, quote) {
+function showFreightQuoteModal(kind, quote, extraNote = "") {
   const isPost = kind === "post";
   const title = isPost ? "کرایه پست" : "کرایه اسنپ‌باکس";
   const accent = isPost ? "text-violet-800" : "text-emerald-800";
@@ -116,6 +117,7 @@ function showFreightQuoteModal(kind, quote) {
         <p class="text-sm text-gray-600 mb-3">برآورد Cod24 برای این مرسوله</p>
         <p class="text-3xl font-extrabold ${accent} leading-tight">${formatFreightTomans(main)}</p>
         ${packagingLine}
+        ${extraNote ? `<p class="mt-3 text-xs text-gray-500">${escapeHtmlText(extraNote)}</p>` : ""}
         ${apiMessage ? `<p class="mt-4 text-xs text-gray-500">${escapeHtmlText(apiMessage)}</p>` : ""}
       </div>
     `,
@@ -128,6 +130,54 @@ function toLatinDigits(value) {
   return String(value ?? "")
     .replace(/[۰-۹]/g, (d) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
     .replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+}
+
+const SNAPPBOX_CARRIER_TYPE = 5;
+const SNAPP_VAN_MIN_KG = 25;
+const SNAPP_DELIVERY_CATEGORIES = [
+  { value: 1, label: "موتور بدون جعبه" },
+  { value: 2, label: "موتور جعبه‌دار" },
+  { value: 3, label: "باکس پلاس" },
+  { value: 4, label: "سواری" },
+  { value: 5, label: "وانت" },
+  { value: 6, label: "وانت یخچالی" },
+  { value: 7, label: "کامیونت" },
+  { value: 8, label: "موتور ویژه مسافر" },
+  { value: 9, label: "کامیون" },
+];
+
+function snappCategoryForKg(kg) {
+  return Number(kg) < SNAPP_VAN_MIN_KG ? 1 : 5;
+}
+
+function tehranHourNow() {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Tehran",
+    hour: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  return Number(parts.find((p) => p.type === "hour")?.value);
+}
+
+function isSnappboxHoursNow() {
+  const hour = tehranHourNow();
+  return Number.isFinite(hour) && hour >= 8 && hour < 20;
+}
+
+function shopSupportsCarrier(address, carrier) {
+  if (Array.isArray(address?.carrierTypes) && address.carrierTypes.length) {
+    return address.carrierTypes.map((t) => parseInt(t, 10)).includes(carrier);
+  }
+  return parseInt(address?.carrierType, 10) === carrier;
+}
+
+function pickShopSerial(addresses, saved, preferCarrier) {
+  if (saved && addresses.some((a) => String(a.serial) === saved)) return saved;
+  if (preferCarrier) {
+    const hit = addresses.find((a) => shopSupportsCarrier(a, preferCarrier));
+    if (hit?.serial != null) return String(hit.serial);
+  }
+  return addresses[0]?.serial != null ? String(addresses[0].serial) : "";
 }
 
 const FALLBACK_CARRIERS = [
@@ -195,7 +245,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [modalOpen, setModalOpen] = useState(false);
   const [serial, setSerial] = useState(purchaseInfo?.cod24_serial ? String(purchaseInfo.cod24_serial) : null);
   const [carrierType, setCarrierType] = useState(
-    purchaseInfo?.cod24_carrier_type ? String(purchaseInfo.cod24_carrier_type) : "1"
+    purchaseInfo?.cod24_carrier_type
+      ? String(purchaseInfo.cod24_carrier_type)
+      : isSnappboxDelivery(purchaseInfo)
+        ? String(SNAPPBOX_CARRIER_TYPE)
+        : "1"
   );
   const [cityQuery, setCityQuery] = useState("");
   const [cityHits, setCityHits] = useState([]);
@@ -214,6 +268,11 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shopAddresses, setShopAddresses] = useState([]);
   const [shopAddressSerial, setShopAddressSerial] = useState("");
   const [shopAddressLoadError, setShopAddressLoadError] = useState("");
+  const [deliveryCategory, setDeliveryCategory] = useState("1");
+  const [categoryTouched, setCategoryTouched] = useState(false);
+
+  const orderIsSnappbox = isSnappboxDelivery(purchaseInfo);
+  const isSnappCarrier = parseInt(carrierType, 10) === SNAPPBOX_CARRIER_TYPE;
 
   const rejectedTab = tabStatus === "not-send";
   const postalDigits = toLatinDigits(shipPostal).replace(/\D/g, "");
@@ -271,7 +330,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     getCod24Carriers().then((res) => {
       if (res?.status && Array.isArray(res.data) && res.data.length) {
         setCarrierOptions(res.data);
-        if (!purchaseInfo?.cod24_carrier_type) {
+        if (!purchaseInfo?.cod24_carrier_type && !isSnappboxDelivery(purchaseInfo)) {
           setCarrierType(String(res.data[0].value));
         }
       }
@@ -287,12 +346,8 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       const saved = purchaseInfo?.cod24_shop_address_serial
         ? String(purchaseInfo.cod24_shop_address_serial)
         : "";
-      const first = saved && res.data.some((a) => String(a.serial) === saved)
-        ? saved
-        : res.data[0]?.serial != null
-          ? String(res.data[0].serial)
-          : "";
-      setShopAddressSerial(first);
+      const preferSnapp = isSnappboxDelivery(purchaseInfo) ? SNAPPBOX_CARRIER_TYPE : null;
+      setShopAddressSerial(pickShopSerial(res.data, saved, preferSnapp));
     });
   }, [purchaseInfo?.cod24_carrier_type, purchaseInfo?.cod24_shop_address_serial]);
 
@@ -307,11 +362,16 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       return;
     }
 
+    if (isSnappboxDelivery(purchaseInfo) && types.includes(SNAPPBOX_CARRIER_TYPE)) {
+      setCarrierType(String(SNAPPBOX_CARRIER_TYPE));
+      return;
+    }
+
     setCarrierType((prev) => {
       const current = parseInt(prev, 10);
       return types.includes(current) ? prev : String(types[0]);
     });
-  }, [shopAddressSerial, shopAddresses, purchaseInfo?.cod24_carrier_type]);
+  }, [shopAddressSerial, shopAddresses, purchaseInfo?.cod24_carrier_type, purchaseInfo?.delivery_method]);
 
   useEffect(() => {
     if (!shopAddressSerial || !shopAddresses.length) {
@@ -328,6 +388,10 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     setShopAddressSerial(value);
     const types = carrierTypesFromOrigin(shopAddresses, value);
     if (!types.length) return;
+    if (orderIsSnappbox && types.includes(SNAPPBOX_CARRIER_TYPE)) {
+      setCarrierType(String(SNAPPBOX_CARRIER_TYPE));
+      return;
+    }
     const current = parseInt(carrierType, 10);
     if (!types.includes(current)) setCarrierType(String(types[0]));
   };
@@ -344,7 +408,14 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     setDestLongitude(lng);
     const kg = Number(purchaseInfo.total_weight_kg);
     setWeightKg(kg > 0 ? String(kg) : "");
+    if (kg > 0) setDeliveryCategory(String(snappCategoryForKg(kg)));
   }, [purchaseInfo?.id, purchaseInfo?.total_weight_kg, purchaseInfo?.user]);
+
+  useEffect(() => {
+    if (categoryTouched) return;
+    if (!Number.isFinite(weightKgNum) || weightKgNum <= 0) return;
+    setDeliveryCategory(String(snappCategoryForKg(weightKgNum)));
+  }, [weightKgNum, categoryTouched]);
 
   useEffect(() => {
     if (displaySerial || !purchaseInfo?.id) return;
@@ -410,8 +481,10 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
 
     const confirm = await cod24PanelSwal({
       icon: "question",
-      title: "ثبت در صف Cod24",
-      html: `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به Cod24 ارسال می‌شود.</p>`,
+      title: isSnappCarrier ? "ثبت اسنپ‌باکس در Cod24" : "ثبت در صف Cod24",
+      html: isSnappCarrier
+        ? `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با addOrderBatch اسنپ‌باکس ثبت می‌شود.</p>`
+        : `<p class="text-sm text-gray-600">سفارش #${purchaseInfo.id} با آدرس کاربر به Cod24 ارسال می‌شود.</p>`,
       showCancelButton: true,
       confirmButtonText: "ثبت",
       cancelButtonText: "انصراف",
@@ -422,7 +495,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       cod24PanelSwal({ icon: "warning", title: "آدرس خالی است", confirmButtonText: "متوجه شدم" });
       return;
     }
-    if (!postalOk) {
+    if (!isSnappCarrier && !postalOk) {
       cod24PanelSwal({ icon: "warning", title: "کد پستی باید ۱۰ رقم باشد", confirmButtonText: "متوجه شدم" });
       return;
     }
@@ -439,6 +512,30 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       });
       return;
     }
+    if (isSnappCarrier) {
+      const dLat = toLatinDigits(destLatitude).trim();
+      const dLng = toLatinDigits(destLongitude).trim();
+      if (!dLat || !dLng) {
+        cod24PanelSwal({
+          icon: "warning",
+          title: "مختصات گیرنده لازم است",
+          text: "برای ثبت اسنپ‌باکس عرض و طول جغرافیایی مقصد را وارد کنید.",
+          confirmButtonText: "متوجه شدم",
+        });
+        return;
+      }
+      if (!isSnappboxHoursNow()) {
+        const hoursOk = await cod24PanelSwal({
+          icon: "warning",
+          title: "خارج از ساعات اسنپ‌باکس",
+          text: "ارسال اسنپ‌باکس معمولاً از ۸ صبح تا ۸ شب است. ادامه می‌دهید؟",
+          showCancelButton: true,
+          confirmButtonText: "ادامه",
+          cancelButtonText: "انصراف",
+        });
+        if (!hoursOk.isConfirmed) return;
+      }
+    }
 
     setLoading(true);
     const body = {
@@ -450,6 +547,14 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
     if (cityCode) body.cityCode = parseInt(cityCode, 10);
     if (carrierType) body.carrierType = parseInt(carrierType, 10);
     body.shopInfoAddressSerial = parseInt(shopAddressSerial, 10);
+    if (isSnappCarrier) {
+      body.destLatitude = toLatinDigits(destLatitude).trim();
+      body.destLongitude = toLatinDigits(destLongitude).trim();
+      body.deliveryCategory = parseInt(deliveryCategory, 10) || snappCategoryForKg(weightKgNum);
+      const u = purchaseInfo?.user;
+      if (u?.first_name) body.firstName = u.first_name;
+      if (u?.last_name) body.lastName = u.last_name;
+    }
 
     const res = await queueOrderOnCod24(purchaseInfo.id, body);
     setLoading(false);
@@ -520,11 +625,17 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       originLongitude: oLng,
       destLatitude: dLat,
       destLongitude: dLng,
-      deliveryCategory: 1,
+      deliveryCategory: parseInt(deliveryCategory, 10) || snappCategoryForKg(weightKgNum),
     });
     setLoading(false);
     if (res?.status) {
-      showFreightQuoteModal("snappbox", res.body?.quote ?? res.body);
+      const cat = parseInt(deliveryCategory, 10) || snappCategoryForKg(weightKgNum);
+      const catLabel = SNAPP_DELIVERY_CATEGORIES.find((c) => c.value === cat)?.label || "";
+      showFreightQuoteModal(
+        "snappbox",
+        res.body?.quote ?? res.body,
+        catLabel ? `سرویس: ${catLabel}` : ""
+      );
     } else if (res?.message) {
       cod24PanelSwal({
         icon: "error",
@@ -598,7 +709,9 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                   ارسال Cod24 — سفارش #{purchaseInfo.id}
                 </h2>
                 <p className="mt-1 text-xs leading-relaxed text-white/80">
-                  آدرس، شهر، مبدا و حامل را تنظیم کنید؛ فرم از کارت سفارش جدا است.
+                  {orderIsSnappbox || isSnappCarrier
+                    ? "برای اسنپ‌باکس مختصات گیرنده، وزن و نوع سرویس (موتور/وانت) لازم است."
+                    : "آدرس، شهر، مبدا و حامل را تنظیم کنید؛ فرم از کارت سفارش جدا است."}
                 </p>
               </div>
               <button
@@ -639,7 +752,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                           type="text"
                           inputMode="numeric"
                           className={`mt-1 w-full rounded-lg border px-2 py-1.5 text-sm bg-white ${
-                            postalOk ? "border-gray-200" : "border-red-300"
+                            postalOk || isSnappCarrier ? "border-gray-200" : "border-red-300"
                           }`}
                           value={shipPostal}
                           onChange={(e) => setShipPostal(e.target.value.replace(/[^\d۰-۹]/g, ""))}
@@ -673,13 +786,37 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         </span>
                       </label>
                     </div>
+                    <label className="block text-[11px] text-gray-600">
+                      نوع سرویس اسنپ‌باکس
+                      <select
+                        className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                        value={deliveryCategory}
+                        onChange={(e) => {
+                          setCategoryTouched(true);
+                          setDeliveryCategory(e.target.value);
+                        }}
+                      >
+                        {SNAPP_DELIVERY_CATEGORIES.map((item) => (
+                          <option key={item.value} value={item.value}>
+                            {item.label}
+                          </option>
+                        ))}
+                      </select>
+                      <span className="text-[10px] text-gray-500 mt-0.5 block">
+                        پیش‌فرض از وزن: کمتر از {SNAPP_VAN_MIN_KG} کیلو موتور، از {SNAPP_VAN_MIN_KG} کیلو وانت.
+                      </span>
+                    </label>
                     <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-gray-200/80">
                       <label className="block text-[11px] text-gray-600">
                         عرض جغرافیایی گیرنده (اسنپ‌باکس)
                         <input
                           type="text"
                           dir="ltr"
-                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          className={`mt-1 w-full rounded-lg border bg-white px-2 py-1.5 text-sm ${
+                            isSnappCarrier && !toLatinDigits(destLatitude).trim()
+                              ? "border-red-300"
+                              : "border-gray-200"
+                          }`}
                           placeholder="28.9642"
                           value={destLatitude}
                           onChange={(e) => setDestLatitude(e.target.value)}
@@ -690,19 +827,30 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         <input
                           type="text"
                           dir="ltr"
-                          className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm"
+                          className={`mt-1 w-full rounded-lg border bg-white px-2 py-1.5 text-sm ${
+                            isSnappCarrier && !toLatinDigits(destLongitude).trim()
+                              ? "border-red-300"
+                              : "border-gray-200"
+                          }`}
                           placeholder="50.8342"
                           value={destLongitude}
                           onChange={(e) => setDestLongitude(e.target.value)}
                         />
                       </label>
                       <p className="sm:col-span-2 text-[10px] text-gray-500 leading-5">
-                        مختصات گیرنده از پروفایل مشتری پر می‌شود؛ در صورت نیاز اینجا اصلاح کنید.
+                        مختصات گیرنده از پروفایل مشتری پر می‌شود؛ برای ثبت اسنپ‌باکس الزامی است.
                       </p>
                     </div>
                   </Cod24ModalSection>
 
-                  <Cod24ModalSection title="شهر مقصد" hint={cityResolveNote || undefined}>
+                  <Cod24ModalSection
+                    title="شهر مقصد"
+                    hint={
+                      isSnappCarrier
+                        ? "برای پست لازم است؛ اسنپ‌باکس به کد شهر Cod24 نیاز ندارد."
+                        : cityResolveNote || undefined
+                    }
+                  >
                     <div className="grid gap-2 sm:grid-cols-2">
                       <label className="block text-[11px] text-gray-600">
                         جستجوی شهر
@@ -820,11 +968,18 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         ))}
                       </select>
                       <span className="text-[10px] text-violet-800 mt-0.5 block">
-                        {carrierChoices.length > 1
-                          ? "فقط سرویس‌های مجاز این آدرس مبدا در لیست است؛ یکی را انتخاب کنید."
-                          : "با تغییر آدرس مبدا، در صورت یک سرویس خودکار تنظیم می‌شود."}
+                        {orderIsSnappbox
+                          ? "این سفارش اسنپ‌باکس است؛ ثبت با حامل اسنپ‌باکس از API اسنپ انجام می‌شود."
+                          : carrierChoices.length > 1
+                            ? "فقط سرویس‌های مجاز این آدرس مبدا در لیست است؛ یکی را انتخاب کنید."
+                            : "با تغییر آدرس مبدا، در صورت یک سرویس خودکار تنظیم می‌شود."}
                       </span>
                     </label>
+                    {isSnappCarrier && !isSnappboxHoursNow() ? (
+                      <p className="text-[10px] text-amber-800">
+                        الان خارج از بازه ۸ تا ۲۰ تهران است؛ مشتری در چک‌اوت اسنپ را نمی‌بیند، ثبت دستی همچنان ممکن است.
+                      </p>
+                    ) : null}
                   </Cod24ModalSection>
 
                 </>
@@ -914,7 +1069,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                     className="admin-btn !py-2 !px-4 text-sm !bg-violet-700 !text-white hover:!bg-violet-800 flex-1 sm:flex-none"
                     onClick={queueHandler}
                   >
-                    ثبت در Cod24
+                    {isSnappCarrier ? "ثبت اسنپ‌باکس" : "ثبت در Cod24"}
                   </button>
                 </>
               ) : (
