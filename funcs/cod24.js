@@ -72,6 +72,13 @@ export const testCod24SnappboxPrice = (body = {}) =>
     body: JSON.stringify(body),
   });
 
+export const testCod24SnappboxOrder = (body = {}) =>
+  request("/cod24/snappbox-order-test", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+
 export const queueOrderOnCod24 = (orderId, body = {}) =>
   request(`/orders/${orderId}/cod24/queue`, {
     method: "POST",

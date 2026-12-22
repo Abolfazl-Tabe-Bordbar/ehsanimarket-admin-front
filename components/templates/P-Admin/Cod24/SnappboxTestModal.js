@@ -3,9 +3,22 @@
 import { useEffect, useRef, useState } from "react";
 import CloseIcon from "@mui/icons-material/Close";
 import AdminModal from "@/components/admin/ui/AdminModal";
-import { testCod24SnappboxPrice } from "@/funcs/cod24";
+import { getCod24ShopAddresses, testCod24SnappboxOrder, testCod24SnappboxPrice } from "@/funcs/cod24";
 
 const BUSHEHR = [28.9234, 50.8203];
+
+/** DeliveryCategory در Swagger کد۲۴: اعداد ۱ تا ۹ — نام‌ها مطابق سرویس‌های اسنپ‌باکس */
+const SNAPP_DELIVERY_CATEGORIES = [
+  { value: 1, label: "موتور بدون جعبه" },
+  { value: 2, label: "موتور جعبه‌دار" },
+  { value: 3, label: "باکس پلاس" },
+  { value: 4, label: "سواری" },
+  { value: 5, label: "وانت" },
+  { value: 6, label: "وانت یخچالی" },
+  { value: 7, label: "کامیونت" },
+  { value: 8, label: "موتور ویژه مسافر" },
+  { value: 9, label: "کامیون" },
+];
 const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
 
@@ -65,6 +78,20 @@ function formatCoord(value) {
   return Number(value).toFixed(6);
 }
 
+function shopAddressLabel(a) {
+  const parts = [a.service, a.label, a.address].filter(Boolean);
+  const main = parts.length ? parts.join(" — ") : `شناسه ${a.serial}`;
+  return `${main} (${a.serial})`;
+}
+
+function pickDefaultSnappShop(list) {
+  if (!Array.isArray(list) || !list.length) return "";
+  const snapp = list.find((a) =>
+    /اسنپ|snapp/i.test(`${a.service || ""} ${a.label || ""} ${a.address || ""}`)
+  );
+  return String((snapp || list[0])?.serial ?? "");
+}
+
 export default function SnappboxTestModal({ open, onClose }) {
   const mapEl = useRef(null);
   const mapRef = useRef(null);
@@ -78,8 +105,36 @@ export default function SnappboxTestModal({ open, onClose }) {
   const [quoteError, setQuoteError] = useState("");
   const [quoteText, setQuoteText] = useState("");
   const [mapReady, setMapReady] = useState(false);
+  const [shopAddresses, setShopAddresses] = useState([]);
+  const [shopSerial, setShopSerial] = useState("");
+  const [firstName, setFirstName] = useState("تست");
+  const [lastName, setLastName] = useState("اسنپ");
+  const [mobile, setMobile] = useState("");
+  const [address, setAddress] = useState("آدرس تست — بوشهر");
+  const [weightGrams, setWeightGrams] = useState("500");
+  const [readyToSend, setReadyToSend] = useState(true);
+  const [ordering, setOrdering] = useState(false);
+  const [orderError, setOrderError] = useState("");
+  const [orderResult, setOrderResult] = useState(null);
 
   pickModeRef.current = pickMode;
+
+  useEffect(() => {
+    if (!open) return undefined;
+    let cancelled = false;
+    getCod24ShopAddresses().then((res) => {
+      if (cancelled) return;
+      const list = Array.isArray(res?.data) ? res.data : [];
+      setShopAddresses(list);
+      setShopSerial((prev) => prev || pickDefaultSnappShop(list));
+      if (!res?.status && !list.length) {
+        setOrderError(res?.message || "آدرس‌های فروشگاه Cod24 بارگذاری نشد");
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -207,6 +262,42 @@ export default function SnappboxTestModal({ open, onClose }) {
     setQuoteText(`${amount.toLocaleString("fa-IR")} تومان`);
   };
 
+  const sendTestOrder = async () => {
+    if (!dest) {
+      setOrderError("مقصد را روی نقشه مشخص کنید");
+      return;
+    }
+    if (!shopSerial) {
+      setOrderError("آدرس مبدا Cod24 را انتخاب کنید");
+      return;
+    }
+    setOrdering(true);
+    setOrderError("");
+    setOrderResult(null);
+    const res = await testCod24SnappboxOrder({
+      shopInfoAddressSerial: Number(shopSerial),
+      destLatitude: dest[0],
+      destLongitude: dest[1],
+      deliveryCategory,
+      firstName,
+      lastName,
+      mobile,
+      address,
+      weightGrams: Number(weightGrams) || 500,
+      readyToSend,
+    });
+    setOrdering(false);
+    if (!res?.status) {
+      setOrderError(res?.message || "ثبت سفارش تست ناموفق بود");
+      return;
+    }
+    setOrderResult({
+      serial: res.body?.serial,
+      message: res.message,
+      readyToSend: res.body?.readyToSend,
+    });
+  };
+
   return (
     <AdminModal
       open={open}
@@ -221,7 +312,8 @@ export default function SnappboxTestModal({ open, onClose }) {
               تست اسنپ باکس
             </h2>
             <p className="mt-1 text-xs leading-6 text-gray-500">
-              مبدا و مقصد را روی نقشه بزنید، بعد از اسنپ استعلام کرایه بگیرید.
+              مبدا و مقصد را روی نقشه بزنید، کرایه بگیرید، یا یک سفارش تست واقعی در Cod24 ثبت کنید.
+              مبدأ سفارش از آدرس فروشگاه Cod24 است؛ مقصد مختصات نقشه است.
             </p>
           </div>
           <button
@@ -264,15 +356,16 @@ export default function SnappboxTestModal({ open, onClose }) {
             <label className="mr-auto flex items-center gap-2 text-[11px] text-gray-600">
               نوع سرویس
               <select
-                className="admin-input !w-auto !py-1.5 text-xs"
+                className="admin-input !min-w-[12rem] !w-auto !py-1.5 text-xs"
                 value={deliveryCategory}
                 onChange={(e) => setDeliveryCategory(Number(e.target.value))}
               >
-                <option value={1}>۱ — موتور / پیش‌فرض</option>
-                <option value={2}>۲</option>
-                <option value={3}>۳</option>
-                <option value={4}>۴</option>
-                <option value={5}>۵</option>
+                {SNAPP_DELIVERY_CATEGORIES.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.value} — {item.label}
+                    {item.value === 1 ? " (پیش‌فرض)" : ""}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
@@ -297,9 +390,91 @@ export default function SnappboxTestModal({ open, onClose }) {
               {quoteText}
             </p>
           ) : null}
+
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-3">
+            <p className="text-xs font-bold text-amber-900">سفارش تست Cod24</p>
+            <p className="mt-1 text-[11px] leading-5 text-amber-800">
+              این دکمه سفارش واقعی در پنل Cod24 می‌سازد. اگر «آماده‌به‌ارسال» فعال باشد، پیک اسنپ هم درخواست می‌شود.
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className="text-[11px] text-gray-700 sm:col-span-2">
+                آدرس مبدا Cod24
+                <select
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  value={shopSerial}
+                  onChange={(e) => setShopSerial(e.target.value)}
+                >
+                  <option value="">انتخاب کنید</option>
+                  {shopAddresses.map((item) => (
+                    <option key={item.serial} value={item.serial}>
+                      {shopAddressLabel(item)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-[11px] text-gray-700">
+                نام گیرنده
+                <input
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                />
+              </label>
+              <label className="text-[11px] text-gray-700">
+                نام خانوادگی
+                <input
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                />
+              </label>
+              <label className="text-[11px] text-gray-700">
+                موبایل گیرنده
+                <input
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  dir="ltr"
+                  placeholder="0912xxxxxxx"
+                  value={mobile}
+                  onChange={(e) => setMobile(e.target.value)}
+                />
+              </label>
+              <label className="text-[11px] text-gray-700">
+                وزن (گرم)
+                <input
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  dir="ltr"
+                  value={weightGrams}
+                  onChange={(e) => setWeightGrams(e.target.value)}
+                />
+              </label>
+              <label className="text-[11px] text-gray-700 sm:col-span-2">
+                آدرس متنی مقصد
+                <input
+                  className="admin-input mt-1 w-full !py-1.5 text-xs"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                />
+              </label>
+              <label className="flex items-center gap-2 text-[11px] text-gray-700 sm:col-span-2">
+                <input
+                  type="checkbox"
+                  checked={readyToSend}
+                  onChange={(e) => setReadyToSend(e.target.checked)}
+                />
+                بعد از ثبت، آماده‌به‌ارسال شود
+              </label>
+            </div>
+            {orderError ? <p className="mt-2 text-sm text-red-600">{orderError}</p> : null}
+            {orderResult ? (
+              <p className="mt-2 rounded-lg bg-white px-3 py-2 text-sm font-bold text-emerald-800">
+                {orderResult.message}
+                {orderResult.serial ? ` — serial ${orderResult.serial}` : ""}
+              </p>
+            ) : null}
+          </div>
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-gray-100 px-5 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-gray-100 px-5 py-3">
           <button type="button" className="admin-btn-secondary" onClick={onClose}>
             بستن
           </button>
@@ -310,6 +485,14 @@ export default function SnappboxTestModal({ open, onClose }) {
             onClick={quote}
           >
             {quoting ? "در حال استعلام..." : "استعلام از اسنپ"}
+          </button>
+          <button
+            type="button"
+            className="rounded-xl bg-amber-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+            disabled={ordering || !dest || !shopSerial}
+            onClick={sendTestOrder}
+          >
+            {ordering ? "در حال ثبت سفارش..." : "ارسال سفارش تست"}
           </button>
         </div>
       </div>
