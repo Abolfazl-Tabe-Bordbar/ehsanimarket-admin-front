@@ -73,6 +73,7 @@ export default function SnappboxTestModal({ open, onClose }) {
   const [pickMode, setPickMode] = useState("origin");
   const [origin, setOrigin] = useState(null);
   const [dest, setDest] = useState(null);
+  const [deliveryCategory, setDeliveryCategory] = useState(1);
   const [quoting, setQuoting] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [quoteText, setQuoteText] = useState("");
@@ -188,6 +189,7 @@ export default function SnappboxTestModal({ open, onClose }) {
       originLongitude: origin[1],
       destLatitude: dest[0],
       destLongitude: dest[1],
+      deliveryCategory,
     });
     setQuoting(false);
     if (!res?.status) {
@@ -259,6 +261,20 @@ export default function SnappboxTestModal({ open, onClose }) {
             <p className="self-center text-[11px] text-gray-500">
               {pickMode === "origin" ? "روی نقشه کلیک کنید تا مبدا ثبت شود" : "روی نقشه کلیک کنید تا مقصد ثبت شود"}
             </p>
+            <label className="mr-auto flex items-center gap-2 text-[11px] text-gray-600">
+              نوع سرویس
+              <select
+                className="admin-input !w-auto !py-1.5 text-xs"
+                value={deliveryCategory}
+                onChange={(e) => setDeliveryCategory(Number(e.target.value))}
+              >
+                <option value={1}>۱ — موتور / پیش‌فرض</option>
+                <option value={2}>۲</option>
+                <option value={3}>۳</option>
+                <option value={4}>۴</option>
+                <option value={5}>۵</option>
+              </select>
+            </label>
           </div>
 
           <div dir="ltr" className="overflow-hidden rounded-xl border border-gray-200">
@@ -267,11 +283,11 @@ export default function SnappboxTestModal({ open, onClose }) {
           {!mapReady ? <p className="text-xs text-gray-400">در حال بارگذاری نقشه...</p> : null}
 
           <div className="grid gap-2 text-xs sm:grid-cols-2">
-            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900">
-              مبدا: {origin ? `${formatCoord(origin[0])} ، ${formatCoord(origin[1])}` : "انتخاب نشده"}
+            <p className="rounded-xl bg-emerald-50 px-3 py-2 text-emerald-900" dir="ltr">
+              مبدا lat,lng: {origin ? `${formatCoord(origin[0])}, ${formatCoord(origin[1])}` : "—"}
             </p>
-            <p className="rounded-xl bg-red-50 px-3 py-2 text-red-900">
-              مقصد: {dest ? `${formatCoord(dest[0])} ، ${formatCoord(dest[1])}` : "انتخاب نشده"}
+            <p className="rounded-xl bg-red-50 px-3 py-2 text-red-900" dir="ltr">
+              مقصد lat,lng: {dest ? `${formatCoord(dest[0])}, ${formatCoord(dest[1])}` : "—"}
             </p>
           </div>
 

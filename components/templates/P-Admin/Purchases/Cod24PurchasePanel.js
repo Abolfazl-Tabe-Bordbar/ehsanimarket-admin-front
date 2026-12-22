@@ -520,6 +520,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
       originLongitude: oLng,
       destLatitude: dLat,
       destLongitude: dLng,
+      deliveryCategory: 1,
     });
     setLoading(false);
     if (res?.status) {
