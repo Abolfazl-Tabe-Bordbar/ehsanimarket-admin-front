@@ -40,7 +40,14 @@ function hasSubItems(item, items) {
   return items.some((other) => other.parentPath === item.path);
 }
 
-function AdminNavListContent({ badgeCount = 0, ticketCount = 0, permissions = null, onNavigate, className = "" }) {
+function AdminNavListContent({
+  badgeCount = 0,
+  ticketCount = 0,
+  expressShippingCount = 0,
+  permissions = null,
+  onNavigate,
+  className = "",
+}) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const stage = searchParams.get("stage");
@@ -77,7 +84,13 @@ function AdminNavListContent({ badgeCount = 0, ticketCount = 0, permissions = nu
               const isOpen = isParent && isSectionOpen(item.path, group.items);
               const isActive = isNavItemActive(item, pathname, stage, purchaseStatus);
               const badgeValue =
-                item.badgeKey === "orders" ? badgeCount : item.badgeKey === "tickets" ? ticketCount : 0;
+                item.badgeKey === "orders"
+                  ? badgeCount
+                  : item.badgeKey === "tickets"
+                    ? ticketCount
+                    : item.badgeKey === "expressShipping"
+                      ? expressShippingCount
+                      : 0;
               const showBadge = badgeValue > 0;
 
               return (

@@ -159,6 +159,7 @@ export const adminNavGroups = [
         description: "درخواست فعال‌سازی ارسال کمتر از ۶۰ دقیقه",
         icon: FlashOnOutlined,
         permissions: ["orders_access"],
+        badgeKey: "expressShipping",
       },
       {
         href: "/p-admin/cod24",

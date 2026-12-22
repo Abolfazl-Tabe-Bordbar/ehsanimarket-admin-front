@@ -14,6 +14,7 @@ function SidebarDropdownContent() {
   const [isOpen, setIsOpen] = useState(false);
   const [ordersCount, setOrdersCount] = useState(0);
   const [ticketCount, setTicketCount] = useState(0);
+  const [expressShippingCount, setExpressShippingCount] = useState(0);
   const [permissions, setPermissions] = useState(null);
   const currentItem = getNavItemByPath(pathname, searchParams.get("stage"));
   const CurrentIcon = currentItem?.icon;
@@ -26,6 +27,7 @@ function SidebarDropdownContent() {
     isLogin(getCookie("ramian-pakhsh-admin")).then((res) => {
       setOrdersCount(res?.orders || 0);
       setTicketCount(res?.tickets || 0);
+      setExpressShippingCount(res?.expressShipping || 0);
       setPermissions(Array.isArray(res?.permissions) ? res.permissions : []);
     });
   }, []);
@@ -61,6 +63,7 @@ function SidebarDropdownContent() {
           <AdminNavList
             badgeCount={ordersCount}
             ticketCount={ticketCount}
+            expressShippingCount={expressShippingCount}
             permissions={permissions}
             onNavigate={() => setIsOpen(false)}
           />
