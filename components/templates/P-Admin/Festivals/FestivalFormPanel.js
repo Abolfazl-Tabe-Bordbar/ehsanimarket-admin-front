@@ -161,16 +161,6 @@ function TimeField({ value, onChange, label }) {
 
 const FESTIVAL_TYPE_OPTIONS = [
   {
-    value: "free_shipping",
-    title: "ارسال رایگان",
-    hint: "برای شهرهای انتخابی و با حداقل مبلغ خرید",
-  },
-  {
-    value: "express_free",
-    title: "ارسال رایگان (۶۰ دقیقه)",
-    hint: "فقط کاربران ارسال سریع فعال، با تگ‌های انتخابی مدیر",
-  },
-  {
     value: "discount",
     title: "تخفیف درصدی",
     hint: "درصد تخفیف روی قیمت اصلی محصولات تا زمان پایان",
@@ -179,6 +169,19 @@ const FESTIVAL_TYPE_OPTIONS = [
     value: "amazing",
     title: "شگفت‌انگیز",
     hint: "ویترین محصولات؛ تخفیف پیش‌فرض یا برای هر کالا اختیاری است",
+  },
+];
+
+const FREE_SHIPPING_TYPE_OPTIONS = [
+  {
+    value: "free_shipping",
+    title: "ارسال رایگان",
+    hint: "برای شهرهای انتخابی و با حداقل مبلغ خرید",
+  },
+  {
+    value: "express_free",
+    title: "ارسال رایگان (۶۰ دقیقه)",
+    hint: "فقط کاربران ارسال سریع فعال، با تگ‌های انتخابی مدیر",
   },
 ];
 
@@ -195,11 +198,11 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
   const [startTime, setStartTime] = useState(() => toTimeValue(festival?.starts_at, "00:00"));
   const [endTime, setEndTime] = useState(() => toTimeValue(festival?.ends_at, "23:59"));
   const [festivalType, setFestivalType] = useState(() => {
-    if (forceFreeShippingOnly) return "free_shipping";
+    if (forceFreeShippingOnly) {
+      return festival?.type === "express_free" ? "express_free" : "free_shipping";
+    }
     if (festival?.type === "discount") return "discount";
     if (festival?.type === "amazing") return "amazing";
-    if (festival?.type === "express_free") return "express_free";
-    if (festival?.type === "free_shipping") return "free_shipping";
     return "discount";
   });
   const isDiscount = festivalType === "discount";
@@ -573,7 +576,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
             ) : (
               <p className="mt-1 text-xs text-gray-500">
                 {forceFreeShippingOnly
-                  ? "بازه زمانی، شهرها و حداقل مبلغ سبد را مشخص کنید"
+                  ? "نوع قانون، بازه زمانی، شهرها و حداقل مبلغ سبد را مشخص کنید"
                   : "نوع جشنواره، محصولات و بازه زمانی را مشخص کنید"}
               </p>
             )}
@@ -589,34 +592,38 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
         </div>
 
         <form className="space-y-5 px-5 py-5 md:px-6 md:py-6" onSubmit={handleSubmit(onSubmit)}>
-          {!forceFreeShippingOnly ? (
           <div className="space-y-2">
-            <label className="block text-sm font-bold">نوع جشنواره</label>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {FESTIVAL_TYPE_OPTIONS.filter(
-                (option) => option.value !== "free_shipping" || festival?.type === "free_shipping"
-              ).map((option) => {
-                const selected = festivalType === option.value;
-                return (
-                  <button
-                    type="button"
-                    key={option.value}
-                    onClick={() => setFestivalType(option.value)}
-                    aria-pressed={selected}
-                    className={`rounded-xl border px-4 py-3 text-right transition-colors ${
-                      selected
-                        ? "border-[#CA8549] bg-[#CA8549]/10 ring-1 ring-[#CA8549]/40"
-                        : "border-gray-200 hover:bg-gray-50"
-                    }`}
-                  >
-                    <span className="block text-sm font-bold text-gray-900">{option.title}</span>
-                    <span className="mt-1 block text-xs text-gray-500">{option.hint}</span>
-                  </button>
-                );
-              })}
+            <label className="block text-sm font-bold">
+              {forceFreeShippingOnly ? "نوع قانون" : "نوع جشنواره"}
+            </label>
+            <div
+              className={`grid gap-2 sm:grid-cols-2 ${
+                forceFreeShippingOnly ? "" : "lg:grid-cols-2"
+              }`}
+            >
+              {(forceFreeShippingOnly ? FREE_SHIPPING_TYPE_OPTIONS : FESTIVAL_TYPE_OPTIONS).map(
+                (option) => {
+                  const selected = festivalType === option.value;
+                  return (
+                    <button
+                      type="button"
+                      key={option.value}
+                      onClick={() => setFestivalType(option.value)}
+                      aria-pressed={selected}
+                      className={`rounded-xl border px-4 py-3 text-right transition-colors ${
+                        selected
+                          ? "border-[#CA8549] bg-[#CA8549]/10 ring-1 ring-[#CA8549]/40"
+                          : "border-gray-200 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span className="block text-sm font-bold text-gray-900">{option.title}</span>
+                      <span className="mt-1 block text-xs text-gray-500">{option.hint}</span>
+                    </button>
+                  );
+                }
+              )}
             </div>
           </div>
-          ) : null}
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">

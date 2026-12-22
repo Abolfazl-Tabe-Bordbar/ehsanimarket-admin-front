@@ -6,6 +6,7 @@ import getFestivals from "@/funcs/getFestivals";
 import getCookie from "@/funcs/cookies/getCookie";
 
 function isCartWideFreeShipping(item) {
+  if (item?.type === "express_free") return true;
   return item?.type === "free_shipping" && !(item.products || []).length;
 }
 

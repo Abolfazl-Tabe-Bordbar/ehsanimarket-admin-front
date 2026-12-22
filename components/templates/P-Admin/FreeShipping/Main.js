@@ -19,7 +19,7 @@ function FreeShippingMain({ data }) {
   const openCreate = () => setFormState({ mode: "create" });
 
   const openEdit = (festival) => {
-    if (festival?.type !== "free_shipping") return;
+    if (festival?.type !== "free_shipping" && festival?.type !== "express_free") return;
     setFormState({ mode: "edit", festival });
   };
 
@@ -28,7 +28,7 @@ function FreeShippingMain({ data }) {
   return (
     <AdminPageShell
       title="ارسال رایگان"
-      description="از تاریخ مشخص تا تاریخ مشخص، برای شهرهای انتخابی اگر مبلغ سبد از حد تعیین‌شده بیشتر باشد هزینه ارسال صفر می‌شود"
+      description="ارسال رایگان پستی برای شهرهای انتخابی، یا ارسال رایگان ۶۰ دقیقه برای کاربران ارسال سریع با تگ‌های مشخص"
       actions={
         <button
           type="button"
