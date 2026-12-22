@@ -17,6 +17,7 @@ import editFestival from "@/funcs/editFestival";
 import { buildFestivalFormData } from "@/funcs/buildFestivalFormData";
 import AmazingFestivalPanelPreview from "./AmazingFestivalPanelPreview";
 import { uploadUrl } from "@/data/variables";
+import getUserTags from "@/funcs/getUserTags";
 
 function normalizeAmountDigits(value) {
   const persian = "۰۱۲۳۴۵۶۷۸۹";
@@ -165,6 +166,11 @@ const FESTIVAL_TYPE_OPTIONS = [
     hint: "برای شهرهای انتخابی و با حداقل مبلغ خرید",
   },
   {
+    value: "express_free",
+    title: "ارسال رایگان (۶۰ دقیقه)",
+    hint: "فقط کاربران ارسال سریع فعال، با تگ‌های انتخابی مدیر",
+  },
+  {
     value: "discount",
     title: "تخفیف درصدی",
     hint: "درصد تخفیف روی قیمت اصلی محصولات تا زمان پایان",
@@ -192,12 +198,18 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
     if (forceFreeShippingOnly) return "free_shipping";
     if (festival?.type === "discount") return "discount";
     if (festival?.type === "amazing") return "amazing";
+    if (festival?.type === "express_free") return "express_free";
     if (festival?.type === "free_shipping") return "free_shipping";
     return "discount";
   });
   const isDiscount = festivalType === "discount";
   const isAmazing = festivalType === "amazing";
   const isFreeShipping = festivalType === "free_shipping";
+  const isExpressFree = festivalType === "express_free";
+  const [allUserTags, setAllUserTags] = useState([]);
+  const [selectedTagIds, setSelectedTagIds] = useState(() =>
+    Array.isArray(festival?.user_tag_ids) ? festival.user_tag_ids.map(Number) : []
+  );
   const [selectedProvince, setSelectedProvince] = useState("");
   const [selectedCities, setSelectedCities] = useState(() =>
     Array.isArray(festival?.city_names) ? [...festival.city_names] : []
@@ -274,6 +286,18 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
       if (res?.status) setAsnaf(res.body || []);
     });
   }, []);
+
+  useEffect(() => {
+    getUserTags(getCookie("ramian-pakhsh-admin")).then((res) => {
+      if (res?.status) setAllUserTags(res.body || []);
+    });
+  }, []);
+
+  const toggleTagId = (tagId) => {
+    setSelectedTagIds((prev) =>
+      prev.includes(tagId) ? prev.filter((id) => id !== tagId) : [...prev, tagId]
+    );
+  };
 
   useEffect(() => {
     if (!selectedSenf) {
@@ -460,17 +484,21 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
           return;
         }
       }
-    } else if (isFreeShipping) {
+    } else if (isFreeShipping || isExpressFree) {
       if (!(Number(data.min_cart_amount) >= 1)) {
         setFormError("مبلغ حداقل سبد اجباری است");
         return;
       }
-      if (!selectedCities.length) {
+      if (isFreeShipping && !selectedCities.length) {
         setFormError("حداقل یک شهر را انتخاب کنید");
         return;
       }
+      if (isExpressFree && !selectedTagIds.length) {
+        setFormError("حداقل یک تگ کاربر را انتخاب کنید");
+        return;
+      }
     }
-    if (!forceFreeShippingOnly && !selectedProducts.length) {
+    if (!forceFreeShippingOnly && !isExpressFree && !selectedProducts.length) {
       setFormError("حداقل یک محصول انتخاب کنید");
       return;
     }
@@ -492,7 +520,8 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
       exact_time: true,
       is_active: Boolean(data.is_active),
       city_names: isDiscount || isAmazing ? [] : selectedCities,
-      product_ids: forceFreeShippingOnly ? [] : selectedProducts.map((item) => item.id),
+      user_tag_ids: isExpressFree ? selectedTagIds : [],
+      product_ids: forceFreeShippingOnly || isExpressFree ? [] : selectedProducts.map((item) => item.id),
       product_discounts: isAmazing
         ? Object.fromEntries(
             selectedProducts.map((item) => {
@@ -563,7 +592,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
           {!forceFreeShippingOnly ? (
           <div className="space-y-2">
             <label className="block text-sm font-bold">نوع جشنواره</label>
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {FESTIVAL_TYPE_OPTIONS.filter(
                 (option) => option.value !== "free_shipping" || festival?.type === "free_shipping"
               ).map((option) => {
@@ -776,9 +805,49 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
             </label>
           )}
 
-          {isFreeShipping && (
+          {isExpressFree && (
+          <div className="rounded-xl border border-gray-100 p-4">
+            <h3 className="mb-3 text-sm font-bold">تگ‌های لازم</h3>
+            <p className="mb-3 text-xs text-gray-500">
+              فقط کاربرانی که ارسال سریع‌شان تأیید شده و همهٔ تگ‌های انتخابی را دارند شامل این جشنواره می‌شوند.
+            </p>
+            {!allUserTags.length ? (
+              <p className="text-xs text-gray-400">هنوز تگی تعریف نشده است. ابتدا از بخش کاربران تگ بسازید.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {allUserTags.map((tag) => {
+                  const active = selectedTagIds.includes(tag.id);
+                  return (
+                    <button
+                      key={tag.id}
+                      type="button"
+                      onClick={() => toggleTagId(tag.id)}
+                      className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs border transition ${
+                        active ? "text-white border-transparent" : "bg-white text-gray-700 border-gray-200"
+                      }`}
+                      style={active ? { backgroundColor: tag.color } : undefined}
+                    >
+                      <span
+                        className="inline-block w-2.5 h-2.5 rounded-full"
+                        style={{ backgroundColor: tag.color }}
+                      />
+                      {tag.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+          )}
+
+          {(isFreeShipping || isExpressFree) && (
           <div className="rounded-xl border border-gray-100 p-4">
             <h3 className="mb-3 text-sm font-bold">شهرهای جشنواره</h3>
+            {isExpressFree ? (
+              <p className="mb-3 text-xs text-gray-500">
+                اختیاری است. اگر شهری انتخاب نشود، برای همهٔ شهرهای کاربران ارسال سریع اعمال می‌شود.
+              </p>
+            ) : null}
             <div className="grid gap-3 md:grid-cols-2">
               <select
                 className="admin-input"
@@ -825,7 +894,7 @@ function FestivalFormPanel({ onClose, festival, onSaved, forceFreeShippingOnly =
           </div>
           )}
 
-          {!forceFreeShippingOnly ? (
+          {!forceFreeShippingOnly && !isExpressFree ? (
           <div className="rounded-xl border border-gray-100 p-4">
             <h3 className="mb-3 text-sm font-bold">محصولات جشنواره</h3>
             <div className="grid gap-4 lg:grid-cols-2">

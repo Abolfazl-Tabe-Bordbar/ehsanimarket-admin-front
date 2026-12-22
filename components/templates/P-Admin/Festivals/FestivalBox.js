@@ -31,6 +31,7 @@ function formatDateTime(value) {
 function FestivalBox({ festival, onChanged, onEdit, isEditing = false }) {
   const isDiscount = festival.type === "discount";
   const isAmazing = festival.type === "amazing";
+  const isExpressFree = festival.type === "express_free";
   const [isLoading, setIsLoading] = useState(false);
   const status = getStatus(festival);
 
@@ -70,10 +71,18 @@ function FestivalBox({ festival, onChanged, onEdit, isEditing = false }) {
                       ? "bg-fuchsia-50 text-fuchsia-700"
                       : isDiscount
                         ? "bg-red-50 text-red-600"
-                        : "bg-blue-50 text-blue-700"
+                        : isExpressFree
+                          ? "bg-amber-50 text-amber-700"
+                          : "bg-blue-50 text-blue-700"
                   }`}
                 >
-                  {isAmazing ? "شگفت‌انگیز" : isDiscount ? "تخفیف درصدی" : "ارسال رایگان"}
+                  {isAmazing
+                    ? "شگفت‌انگیز"
+                    : isDiscount
+                      ? "تخفیف درصدی"
+                      : isExpressFree
+                        ? "ارسال رایگان (۶۰ دقیقه)"
+                        : "ارسال رایگان"}
                 </span>
               </div>
               {festival.description ? (
@@ -164,14 +173,24 @@ function FestivalBox({ festival, onChanged, onEdit, isEditing = false }) {
             <p className={`mt-1 text-sm font-bold ${status.className}`}>{status.label}</p>
           </div>
           <div className="rounded-xl border border-gray-100 bg-gray-50/80 px-4 py-3">
-            <p className="text-[11px] font-medium text-gray-500">محصولات</p>
+            <p className="text-[11px] font-medium text-gray-500">
+              {isExpressFree ? "تگ‌های لازم" : "محصولات"}
+            </p>
             <p className="mt-1 text-lg font-bold text-[#141c32]">
-              {(festival.products || []).length.toLocaleString("fa-IR")}
+              {(isExpressFree
+                ? festival.user_tag_ids || []
+                : festival.products || []
+              ).length.toLocaleString("fa-IR")}
             </p>
           </div>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
+          {isExpressFree ? (
+            <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700">
+              فقط کاربران ارسال سریع تأییدشده
+            </span>
+          ) : null}
           {(festival.city_names || []).map((city) => (
             <span
               key={city}
