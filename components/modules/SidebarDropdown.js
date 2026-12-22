@@ -24,6 +24,13 @@ function SidebarDropdownContent() {
   }, [pathname]);
 
   useEffect(() => {
+    document.body.style.overflow = isOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
     isLogin(getCookie("ramian-pakhsh-admin")).then((res) => {
       setOrdersCount(res?.orders || 0);
       setTicketCount(res?.tickets || 0);
@@ -55,19 +62,45 @@ function SidebarDropdownContent() {
       </button>
 
       <div
-        className={`overflow-hidden transition-all duration-300 ${
-          isOpen ? "max-h-[900px] opacity-100 mt-2" : "max-h-0 opacity-0"
+        className={`fixed inset-0 z-50 md:hidden ${
+          isOpen ? "pointer-events-auto" : "pointer-events-none"
         }`}
+        aria-hidden={!isOpen}
       >
-        <div className="rounded-2xl bg-brand-navy-dark p-3 shadow-lg border border-white/5">
-          <AdminNavList
-            badgeCount={ordersCount}
-            ticketCount={ticketCount}
-            expressShippingCount={expressShippingCount}
-            permissions={permissions}
-            onNavigate={() => setIsOpen(false)}
-          />
-        </div>
+        <button
+          type="button"
+          aria-label="بستن منو"
+          className={`absolute inset-0 bg-black/45 transition-opacity duration-300 ${
+            isOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setIsOpen(false)}
+        />
+        <aside
+          className={`absolute inset-y-0 right-0 flex w-[min(86vw,320px)] flex-col bg-brand-navy-dark shadow-2xl shadow-black/30 transition-transform duration-300 ease-out ${
+            isOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+        >
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
+            <p className="text-sm font-bold text-white">منوی پنل</p>
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-white/80 hover:bg-white/10"
+              aria-label="بستن منو"
+            >
+              <ArrowBackIosNewIcon fontSize="small" />
+            </button>
+          </div>
+          <nav className="admin-sidebar-scroll admin-scroll-y flex-1 overflow-y-auto px-3 py-4">
+            <AdminNavList
+              badgeCount={ordersCount}
+              ticketCount={ticketCount}
+              expressShippingCount={expressShippingCount}
+              permissions={permissions}
+              onNavigate={() => setIsOpen(false)}
+            />
+          </nav>
+        </aside>
       </div>
     </div>
   );
