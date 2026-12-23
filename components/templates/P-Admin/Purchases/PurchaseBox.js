@@ -36,6 +36,7 @@ import PurchaseStageTimeline from "./PurchaseStageTimeline";
 import FestivalPurchaseTag from "./FestivalPurchaseTag";
 import CreditPurchaseTag from "./CreditPurchaseTag";
 import Cod24PurchasePanel from "./Cod24PurchasePanel";
+import ZarinpalRefundBar from "./ZarinpalRefundBar";
 import PurchaseInvoiceModal from "./PurchaseInvoiceModal";
 import ShippingLabelModal from "./ShippingLabelModal";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
@@ -261,6 +262,8 @@ function PurchaseBox({
           </div>
 
           <PurchaseStageTimeline purchaseInfo={purchaseInfo} compact />
+
+          <ZarinpalRefundBar purchaseInfo={purchaseInfo} onSuccess={getPurchasesHandler} />
 
           {status !== "pending" && status !== "not-send" ? (
             <Cod24PurchasePanel
