@@ -7,17 +7,17 @@ import { getCod24ShopAddresses, testCod24SnappboxOrder, testCod24SnappboxPrice }
 
 const BUSHEHR = [28.9234, 50.8203];
 
-/** DeliveryCategory در Swagger کد۲۴: اعداد ۱ تا ۹ — نام‌ها مطابق سرویس‌های اسنپ‌باکس */
+/** نام‌ها از پاسخ زنده Cod24 (کد ۸۰ / getSnappboxPrice) */
 const SNAPP_DELIVERY_CATEGORIES = [
   { value: 1, label: "موتور بدون جعبه" },
   { value: 2, label: "موتور جعبه‌دار" },
-  { value: 3, label: "باکس پلاس" },
+  { value: 3, label: "ارسال اشتراکی" },
   { value: 4, label: "سواری" },
-  { value: 5, label: "وانت" },
-  { value: 6, label: "وانت یخچالی" },
-  { value: 7, label: "کامیونت" },
-  { value: 8, label: "موتور ویژه مسافر" },
-  { value: 9, label: "کامیون" },
+  { value: 5, label: "وانت کف‌دار" },
+  { value: 6, label: "وانت مسقف" },
+  { value: 7, label: "وانت سنگین" },
+  { value: 8, label: "وانت با کارگر" },
+  { value: 9, label: "کارباکس" },
 ];
 const LEAFLET_CSS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
@@ -314,6 +314,7 @@ export default function SnappboxTestModal({ open, onClose }) {
             <p className="mt-1 text-xs leading-6 text-gray-500">
               مبدا و مقصد را روی نقشه بزنید، کرایه بگیرید، یا یک سفارش تست واقعی در Cod24 ثبت کنید.
               مبدأ سفارش از آدرس فروشگاه Cod24 است؛ مقصد مختصات نقشه است.
+              در بوشهر اسنپ فقط موتور (۱ و ۲) و سواری (۴) را قبول می‌کند؛ وانت‌ها (۵ تا ۸) در شهر مبدأ فعال نیستند.
             </p>
           </div>
           <button

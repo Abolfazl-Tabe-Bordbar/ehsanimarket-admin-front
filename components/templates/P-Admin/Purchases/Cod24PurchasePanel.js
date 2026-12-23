@@ -137,17 +137,17 @@ const SNAPP_VAN_MIN_KG = 25;
 const SNAPP_DELIVERY_CATEGORIES = [
   { value: 1, label: "موتور بدون جعبه" },
   { value: 2, label: "موتور جعبه‌دار" },
-  { value: 3, label: "باکس پلاس" },
+  { value: 3, label: "ارسال اشتراکی" },
   { value: 4, label: "سواری" },
-  { value: 5, label: "وانت" },
-  { value: 6, label: "وانت یخچالی" },
-  { value: 7, label: "کامیونت" },
-  { value: 8, label: "موتور ویژه مسافر" },
-  { value: 9, label: "کامیون" },
+  { value: 5, label: "وانت کف‌دار" },
+  { value: 6, label: "وانت مسقف" },
+  { value: 7, label: "وانت سنگین" },
+  { value: 8, label: "وانت با کارگر" },
+  { value: 9, label: "کارباکس" },
 ];
 
 function snappCategoryForKg(kg) {
-  return Number(kg) < SNAPP_VAN_MIN_KG ? 2 : 5;
+  return Number(kg) < SNAPP_VAN_MIN_KG ? 2 : 4;
 }
 
 function tehranHourNow() {
@@ -803,7 +803,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         ))}
                       </select>
                       <span className="text-[10px] text-gray-500 mt-0.5 block">
-                        پیش‌فرض از وزن: کمتر از {SNAPP_VAN_MIN_KG} کیلو موتور جعبه‌دار، از {SNAPP_VAN_MIN_KG} کیلو وانت.
+                        پیش‌فرض از وزن: کمتر از {SNAPP_VAN_MIN_KG} کیلو موتور جعبه‌دار، از {SNAPP_VAN_MIN_KG} کیلو سواری (وانت در بوشهر فعال نیست).
                       </span>
                     </label>
                     <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-gray-200/80">
