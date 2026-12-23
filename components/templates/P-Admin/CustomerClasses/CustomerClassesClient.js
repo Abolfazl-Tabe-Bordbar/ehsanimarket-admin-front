@@ -45,6 +45,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState("");
   const [discountPercent, setDiscountPercent] = useState("");
+  const [aiDailyLimit, setAiDailyLimit] = useState("20");
   const [sortOrder, setSortOrder] = useState("");
   const [isActive, setIsActive] = useState(true);
   const [limitToSubcategories, setLimitToSubcategories] = useState(false);
@@ -68,6 +69,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
     setEditing(null);
     setName("");
     setDiscountPercent("");
+    setAiDailyLimit("20");
     setSortOrder("");
     setIsActive(true);
     setLimitToSubcategories(false);
@@ -88,6 +90,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
     setEditing(row);
     setName(row.name);
     setDiscountPercent(String(row.discount_percent ?? ""));
+    setAiDailyLimit(String(row.ai_daily_limit ?? 20));
     setSortOrder(String(row.sort_order ?? ""));
     setIsActive(row.is_active !== false);
     setLimitToSubcategories(ids.length > 0);
@@ -141,10 +144,17 @@ function CustomerClassesClient({ initialClasses = [] }) {
       return;
     }
 
+    const dailyLimit = parseInt(aiDailyLimit, 10);
+    if (!Number.isFinite(dailyLimit) || dailyLimit < 0 || dailyLimit > 1000) {
+      Swal.fire("توجه!", "سقف چت روزانه باید بین ۰ تا ۱۰۰۰ باشد (۰ یعنی بدون دسترسی)", "warning");
+      return;
+    }
+
     const payload = {
       name: name.trim(),
       discount_percent: percent,
       is_active: isActive,
+      ai_daily_limit: dailyLimit,
       discount_senf_ids: limitToSubcategories ? selectedSenfIds : [],
     };
     if (sortOrder !== "") payload.sort_order = Number(sortOrder);
@@ -177,6 +187,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
         name: row.name,
         discount_percent: row.discount_percent,
         is_active: !row.is_active,
+        ai_daily_limit: row.ai_daily_limit ?? 20,
         discount_senf_ids: row.discount_senf_ids || [],
       },
       row.id
@@ -278,7 +289,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
               <div>
                 <h3 className="font-semibold text-base text-brand-navy">کلاس‌های مشتری</h3>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  تخفیف درصدی روی قیمت پایه. با «پیش‌فرض ثبت‌نام» مشخص کنید کاربران جدید خودکار کدام کلاس را بگیرند.
+                  تخفیف درصدی روی قیمت پایه و سقف چت روزانه با دستیار. با «پیش‌فرض ثبت‌نام» مشخص کنید کاربران جدید کدام کلاس را بگیرند.
                 </p>
               </div>
             </div>
@@ -318,7 +329,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
               <h4 className="font-semibold text-sm text-brand-navy">
                 {editing ? `ویرایش «${editing.name}»` : "افزودن کلاس جدید"}
               </h4>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div>
                   <label className="text-sm text-gray-600 mb-1.5 block">نام کلاس</label>
                   <input
@@ -343,6 +354,20 @@ function CustomerClassesClient({ initialClasses = [] }) {
                     onChange={(e) => setDiscountPercent(e.target.value)}
                     placeholder="۳۰"
                   />
+                </div>
+                <div>
+                  <label className="text-sm text-gray-600 mb-1.5 block">چت هوش مصنوعی در روز</label>
+                  <input
+                    type="number"
+                    dir="ltr"
+                    min={0}
+                    max={1000}
+                    className="admin-input text-center"
+                    value={aiDailyLimit}
+                    onChange={(e) => setAiDailyLimit(e.target.value)}
+                    placeholder="۲۰"
+                  />
+                  <p className="mt-1 text-[11px] text-gray-500">۰ یعنی این کلاس به چت دسترسی ندارد</p>
                 </div>
                 <div>
                   <label className="text-sm text-gray-600 mb-1.5 block">ترتیب نمایش</label>
@@ -450,6 +475,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
                   <th className="w-16">ترتیب</th>
                   <th>نام</th>
                   <th className="w-28">تخفیف</th>
+                  <th className="w-32">چت روزانه</th>
                   <th className="min-w-[140px]">زیردسته‌های مشمول</th>
                   <th className="w-24">وضعیت</th>
                   <th className="w-36">پیش‌فرض ثبت‌نام</th>
@@ -460,7 +486,7 @@ function CustomerClassesClient({ initialClasses = [] }) {
               <tbody>
                 {!classes.length ? (
                   <tr>
-                    <td colSpan={8} className="text-center text-sm text-gray-500 py-8">
+                    <td colSpan={9} className="text-center text-sm text-gray-500 py-8">
                       هنوز کلاسی تعریف نشده است.
                     </td>
                   </tr>
@@ -470,6 +496,11 @@ function CustomerClassesClient({ initialClasses = [] }) {
                       <td className="text-gray-400 text-xs">{fa(row.sort_order)}</td>
                       <td className="font-medium text-gray-800">{row.name}</td>
                       <td className="text-sm">{fa(row.discount_percent)}٪</td>
+                      <td className="text-sm text-gray-700">
+                        {Number(row.ai_daily_limit) > 0
+                          ? `${fa(row.ai_daily_limit)} پیام`
+                          : "بدون دسترسی"}
+                      </td>
                       <td className="text-xs text-gray-600 leading-relaxed max-w-[220px]">
                         {formatSenfScope(row, idToLabel)}
                       </td>
