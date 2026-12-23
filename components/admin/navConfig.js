@@ -41,6 +41,7 @@ import {
   CreditCardOutlined,
   CancelOutlined,
   FlashOnOutlined,
+  SmartToyOutlined,
 } from "@mui/icons-material";
 
 // دسترسی‌های پشتیبانی؛ آیتم‌هایی که permissions دارند فقط برای مدیران دارای آن دسترسی نمایش داده می‌شوند
@@ -429,6 +430,14 @@ export const adminNavGroups = [
         label: "کارت‌های فروشگاه",
         description: "شماره کارت، شبا و بانک برای واریز مشتری",
         icon: CreditCardOutlined,
+      },
+      {
+        href: "/p-admin/ai",
+        path: "/p-admin/ai",
+        label: "دستیار هوش مصنوعی",
+        description: "آدرس، مدل و توکن LLM سازگار با OpenAI",
+        icon: SmartToyOutlined,
+        permissions: ["ai_settings_update"],
       },
       {
         href: "/p-admin/org-units",
