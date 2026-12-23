@@ -52,7 +52,7 @@ function ZarinpalRefundBar({ purchaseInfo, onSuccess }) {
     const confirm = await Swal.fire({
       icon: "warning",
       title: "بازگشت وجه به کاربر؟",
-      html: `<p class="text-sm text-gray-600">مبلغ سفارش #${purchaseInfo.id} از زرین‌پال به همان حساب پرداخت‌کننده برمی‌گردد. این کار فقط تا ۳۰ دقیقه بعد از پرداخت ممکن است.</p>`,
+      html: `<p class="text-sm text-gray-600">مبلغ سفارش #${purchaseInfo.id} به همان حساب پرداخت‌کننده برمی‌گردد. این کار فقط تا ۳۰ دقیقه بعد از پرداخت ممکن است.</p>`,
       showCancelButton: true,
       confirmButtonText: "بازگشت وجه",
       cancelButtonText: "انصراف",
@@ -79,7 +79,7 @@ function ZarinpalRefundBar({ purchaseInfo, onSuccess }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
       <div className="min-w-0">
-        <p className="text-xs font-bold text-amber-950">بازگشت وجه زرین‌پال</p>
+        <p className="text-xs font-bold text-amber-950">بازگشت وجه</p>
         <p className="text-[11px] text-amber-800 mt-0.5">
           {remainMs > 0
             ? (
