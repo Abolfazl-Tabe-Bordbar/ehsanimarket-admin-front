@@ -147,7 +147,7 @@ const SNAPP_DELIVERY_CATEGORIES = [
 ];
 
 function snappCategoryForKg(kg) {
-  return Number(kg) < SNAPP_VAN_MIN_KG ? 1 : 5;
+  return Number(kg) < SNAPP_VAN_MIN_KG ? 2 : 5;
 }
 
 function tehranHourNow() {
@@ -268,7 +268,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
   const [shopAddresses, setShopAddresses] = useState([]);
   const [shopAddressSerial, setShopAddressSerial] = useState("");
   const [shopAddressLoadError, setShopAddressLoadError] = useState("");
-  const [deliveryCategory, setDeliveryCategory] = useState("1");
+  const [deliveryCategory, setDeliveryCategory] = useState("2");
   const [categoryTouched, setCategoryTouched] = useState(false);
 
   const orderIsSnappbox = isSnappboxDelivery(purchaseInfo);
@@ -803,7 +803,7 @@ export default function Cod24PurchasePanel({ purchaseInfo, tabStatus, onSuccess 
                         ))}
                       </select>
                       <span className="text-[10px] text-gray-500 mt-0.5 block">
-                        پیش‌فرض از وزن: کمتر از {SNAPP_VAN_MIN_KG} کیلو موتور، از {SNAPP_VAN_MIN_KG} کیلو وانت.
+                        پیش‌فرض از وزن: کمتر از {SNAPP_VAN_MIN_KG} کیلو موتور جعبه‌دار، از {SNAPP_VAN_MIN_KG} کیلو وانت.
                       </span>
                     </label>
                     <div className="grid gap-2 sm:grid-cols-2 pt-1 border-t border-gray-200/80">
