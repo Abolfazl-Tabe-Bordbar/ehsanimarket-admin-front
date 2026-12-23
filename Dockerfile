@@ -1,7 +1,6 @@
 
-# Build stage
-# میرور Docker Hub (رانفلر) — https://mirror-docker.runflare.com
-FROM mirror-docker.runflare.com/node:22-alpine AS builder
+# Build stage — ایمیج رسمی Node (لیارا و Docker Hub)
+FROM node:22-alpine AS builder
 
 # Alpine: Arvan Cloud mirror — https://www.arvancloud.ir/fa/dev/linux-repository
 RUN ALPINE_VER="$(cut -d. -f1,2 /etc/alpine-release)" \
@@ -35,7 +34,7 @@ RUN npm run build
 
 
 # Runtime stage
-FROM mirror-docker.runflare.com/node:22-alpine AS runner
+FROM node:22-alpine AS runner
 
 RUN ALPINE_VER="$(cut -d. -f1,2 /etc/alpine-release)" \
     && printf '%s\n' \

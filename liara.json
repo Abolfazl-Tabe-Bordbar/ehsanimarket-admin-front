@@ -1,0 +1,9 @@
+{
+  "port": 5281,
+  "build": {
+    "dockerfile": "./Dockerfile"
+  },
+  "docker": {
+    "timezone": "Asia/Tehran"
+  }
+}
