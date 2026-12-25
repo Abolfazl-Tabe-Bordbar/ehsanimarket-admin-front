@@ -10,6 +10,7 @@ import CloseIcon from "@mui/icons-material/Close";
 import importProductsInventoryExcel from "@/funcs/importProductsInventoryExcel";
 import getProductsInventoryImportTemplate from "@/funcs/getProductsInventoryImportTemplate";
 import previewProductsInventoryExcel from "@/funcs/previewProductsInventoryExcel";
+import downloadProductsInventoryNotFoundReport from "@/funcs/downloadProductsInventoryNotFoundReport";
 import Loader from "@/components/modules/Loader";
 import { TopRightToast } from "@/components/modules/Toast";
 
@@ -20,6 +21,7 @@ function ProductInventoryImportPanel({ onImported, onClose }) {
   const [isImporting, setIsImporting] = useState(false);
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [isDownloadingTemplate, setIsDownloadingTemplate] = useState(false);
+  const [isDownloadingNotFoundReport, setIsDownloadingNotFoundReport] = useState(false);
 
   const resetFileState = () => {
     setSelectedFile(null);
@@ -30,6 +32,14 @@ function ProductInventoryImportPanel({ onImported, onClose }) {
   const downloadTemplate = () => {
     setIsDownloadingTemplate(true);
     getProductsInventoryImportTemplate().finally(() => setIsDownloadingTemplate(false));
+  };
+
+  const downloadNotFoundReport = () => {
+    if (!selectedFile) return;
+    setIsDownloadingNotFoundReport(true);
+    downloadProductsInventoryNotFoundReport(selectedFile).finally(() =>
+      setIsDownloadingNotFoundReport(false)
+    );
   };
 
   const handleFileChange = async (file) => {
@@ -78,7 +88,7 @@ function ProductInventoryImportPanel({ onImported, onClose }) {
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#CA8549]/30 bg-white shadow-sm">
-      {(isImporting || isPreviewing || isDownloadingTemplate) && <Loader />}
+      {(isImporting || isPreviewing || isDownloadingTemplate || isDownloadingNotFoundReport) && <Loader />}
 
       <div className="border-b border-gray-100 bg-gradient-to-l from-[#253c8a]/8 via-white to-[#CA8549]/10 px-4 py-4 md:px-6">
         <div className="flex flex-wrap items-start gap-3">
@@ -198,15 +208,37 @@ function ProductInventoryImportPanel({ onImported, onClose }) {
               type="button"
               className="admin-btn-secondary !py-2 !px-4 text-sm"
               onClick={resetFileState}
-              disabled={isImporting || isPreviewing}
+              disabled={isImporting || isPreviewing || isDownloadingNotFoundReport}
             >
               پاک کردن فایل
             </button>
           ) : null}
           <button
             type="button"
+            className="admin-btn-secondary !py-2 !px-4 text-sm inline-flex items-center gap-1"
+            disabled={
+              !selectedFile ||
+              isImporting ||
+              isPreviewing ||
+              isDownloadingNotFoundReport ||
+              !preview?.notFound
+            }
+            onClick={downloadNotFoundReport}
+            title={!preview?.notFound ? "کد کالای وارد نشده‌ای وجود ندارد" : undefined}
+          >
+            <DownloadOutlinedIcon sx={{ fontSize: 16 }} />
+            گزارش محصولات وارد نشده
+          </button>
+          <button
+            type="button"
             className="admin-btn-success !py-2 !px-4 text-sm inline-flex items-center gap-1"
-            disabled={!selectedFile || isImporting || isPreviewing || !preview?.matchedInShop}
+            disabled={
+              !selectedFile ||
+              isImporting ||
+              isPreviewing ||
+              isDownloadingNotFoundReport ||
+              !preview?.matchedInShop
+            }
             onClick={importHandler}
           >
             <UploadFileOutlinedIcon sx={{ fontSize: 16 }} />
